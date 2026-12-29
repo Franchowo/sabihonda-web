@@ -90,7 +90,7 @@ const oir = () => {
 };
 const entrarEnCasa = () => {
   const p = S.play, v = location.hash.slice(1);
-  if (p && !p.fin && p.u == yoId && (p.ens || ((p.d == dia || p.d == ayer()) && !miDia(p.d)))) {
+  if (p && !p.fin && p.u == yoId && !p.ens && (p.d == dia || p.d == ayer()) && !miDia(p.d)) {
     vista = p.giro ? 'giro' : 'juego'; pinta(1); if (p.giro) girar(); else if (p.dl && quedan() <= 0) responde(null); else if (p.dl) marcha();
   } else {
     // La primera vez que se abre tras acabar una temporada, sale el repaso.
@@ -160,17 +160,17 @@ V.hoy = () => {
   if (v) {
     const pos = i < 0 ? 1 : puesto(L, i), arriba = pos == 1 && L.length > 1, empate = L.filter(x => x.p == L[i]?.p).length > 1;
     g = guia(arriba ? 7 : 6, arriba ? (empate ? '¡Empate en cabeza!' : '¡Vas en cabeza!') : 'Reto hecho', `Vuelvo con cinco preguntas nuevas en <b class="falta">${falta()}</b>.`);
-    c = `<div class="total"><b>${v[0]}</b>puntos hoy</div><div class="progreso">${[...v[1]].map(x => `<i class="masa ${x == '1' ? 'si' : 'no'}">${x == '1' ? SI : NO}</i>`).join('')}</div>${compartir()}<button class="masa b sec" data-ens>Entrenar con preguntas de reserva</button>`;
+    c = `<div class="total"><b>${v[0]}</b>puntos hoy</div><div class="progreso">${[...v[1]].map(x => `<i class="masa ${x == '1' ? 'si' : 'no'}">${x == '1' ? SI : NO}</i>`).join('')}</div>${compartir()}`;
   } else if (alDia && !temporada()) {
     const F = Object.values(pf), ci = enCierre(), u = ci ? null : pasada(), G = u ? podioDe(u) : [], pocos = F.length < 2;
     g = ci ? guia(5, `La temporada ${nTemp(ci)} se cierra`, `Quien no jugó el último día aún puede recuperarlo. El repaso sale en <b class="falta">${falta()}</b> o en cuanto juguéis todos.`) : G.length ? guia(7, `¡${G.length > 1 ? 'Empate' : 'Corona'} para ${esc(nombres(G))}!`, `La temporada ${nTemp(u)} ha terminado con ${G[0].p} puntos en cabeza. ¿Vamos a por otra?`) : guia(1, `¡Hola, ${esc(p.n)}!`, pocos ? 'Esta es la sala de espera. Avisa a la familia para que vaya entrando.' : 'Esta es la sala de espera. Cuando estéis todos, dad la salida.');
     c = `${u ? `<button class="masa b" data-repaso="${yoId}">Ver el repaso de la temporada</button>` : ''}<h2>Sala de espera</h2><p>${F.length == 1 ? 'Ha entrado 1 persona' : `Han entrado ${F.length} personas`}.</p><div class="sala">${F.map(x => `<div>${ava(x)}<span>${esc(x.n)}</span></div>`).join('')}</div>
-    ${seguro ? `<p><b>¿Ya estáis todos?</b> La temporada empieza ahora y acaba el ${LARGA(mas(dia, DIAS))} a las ${CAMBIO}:00. El primer día termina en <span class="falta">${falta()}</span>. No se puede parar.</p><button class="masa b gr" data-inicia>Sí, empezar</button><button class="masa b sec" data-espera>Esperar un poco más</button>` : `<button class="masa b gr" data-seguro ${pocos ? 'disabled' : ''}>Iniciar temporada</button><p class="nota">${pocos ? 'El botón se activa cuando hayáis entrado al menos dos.' : `Dura ${DIAS} días. Puede pulsarlo cualquiera, y quien llegue más tarde también podrá unirse.`}</p>`}<p class="mal" id="mal" role="alert"></p><button class="masa b sec" data-ens ${reserva ? '' : 'disabled'}>Entrenar mientras tanto</button>`;
+    ${seguro ? `<p><b>¿Ya estáis todos?</b> La temporada empieza ahora y acaba el ${LARGA(mas(dia, DIAS))} a las ${CAMBIO}:00. El primer día termina en <span class="falta">${falta()}</span>. No se puede parar.</p><button class="masa b gr" data-inicia>Sí, empezar</button><button class="masa b sec" data-espera>Esperar un poco más</button>` : `<button class="masa b gr" data-seguro ${pocos ? 'disabled' : ''}>Iniciar temporada</button><p class="nota">${pocos ? 'El botón se activa cuando hayáis entrado al menos dos.' : `Dura ${DIAS} días. Puede pulsarlo cualquiera, y quien llegue más tarde también podrá unirse.`}</p>`}<p class="mal" id="mal" role="alert"></p>`;
   } else if (banco == 'ok' && alDia) {
     g = guia(1, `¡Hola, ${esc(p.n)}!`, az2(['¿Qué categorías saldrán hoy? Dale a la máquina y lo vemos.', 'Tengo cinco preguntas en el sombrero. Tú pones la suerte.', 'La máquina está cargada. ¿Quién se llevará la corona?']));
     c = `<div><h2>El reto de hoy</h2><p class="nota">${diaTemp()}</p></div>${maquina()}<button class="masa b gr" data-jugar>¡Girar y jugar!</button><p class="nota" style="text-align:center">5 categorías, 15 segundos por pregunta y un solo intento. Cambia en <b class="falta">${falta()}</b>.</p>`;
   } else if (banco == 'sin') {
-    g = guia(4, 'Me he quedado sin red', 'No he podido traer las preguntas de hoy.'); c = `<h2>Vuelve a intentarlo</h2><button class="masa b" data-otra>Reintentar</button><button class="masa b sec" data-ens>Entrenar mientras tanto</button>`;
+    g = guia(4, 'Me he quedado sin red', 'No he podido traer las preguntas de hoy.'); c = `<h2>Vuelve a intentarlo</h2><button class="masa b" data-otra>Reintentar</button>`;
   } else { g = guia(2, 'Un momento…', 'Estoy metiendo las preguntas de hoy en el sombrero.'); c = '<h2>Preparando el reto</h2>' }
   const d = pts[yoId] || {}, D = v ? { ...d, [dia]: v } : d, n = Object.keys(D).length;
   return `<div class="portada">${g}</div>${fallo ? error() : ''}<div class="dos"><div class="pila"><section class="masa carta">${c}</section>${repesca() ? `<section class="masa carta repesca"><h2>Repesca de ayer</h2><p>Se te pasó el reto del ${LARGA(ayer())}. Puedes jugarlo todavía durante <b class="falta">${falta()}</b>, con los mismos puntos.</p><button class="masa b" data-ayer>Jugar el de ayer</button><p class="mal" id="malayer" role="alert"></p></section>` : ''}</div>
@@ -197,8 +197,8 @@ const P = () => S.play;
 const progreso = () => `<div class="progreso" aria-label="Pregunta ${P().i + 1} de ${NCAT}">${P().qs.map((_, k) => { const r = P().r[k]; return `<i class="masa ${r ? (r.ok ? 'si' : 'no') : k == P().i ? 'ya' : ''}">${r ? (r.ok ? SI : NO) : ''}</i>` }).join('')}</div>`;
 const quedan = () => Math.max(0, (P().dl - Date.now()) / 1000);
 V.juego = () => {
-  const { i, qs, r, dl, ens } = P(), q = qs[i], h = r[i];
-  if (!dl && !h) return `<div class="juego" style="display:grid;gap:18px">${progreso()}${guia(i == NCAT - 1 ? 5 : i ? 0 : 1, ens && !i ? 'Entrenamiento' : '', ['Primera categoría. El reloj no corre hasta que abras la pregunta.', 'Vamos con la segunda. Respira hondo.', 'Mitad del camino. ¿Cómo va ese pico?', 'Cuarta. Ya casi estamos.', '¡La última! Aquí se deciden las coronas.'][i], 1)}
+  const { i, qs, r, dl } = P(), q = qs[i], h = r[i];
+  if (!dl && !h) return `<div class="juego" style="display:grid;gap:18px">${progreso()}${guia(i == NCAT - 1 ? 5 : i ? 0 : 1, '', ['Primera categoría. El reloj no corre hasta que abras la pregunta.', 'Vamos con la segunda. Respira hondo.', 'Mitad del camino. ¿Cómo va ese pico?', 'Cuarta. Ya casi estamos.', '¡La última! Aquí se deciden las coronas.'][i], 1)}
   <section class="masa carta catg">${icat(q.c)}<p class="nota">Categoría ${i + 1} de ${NCAT}</p><h2>${CATS[q.c]}</h2><button class="masa b gr" data-abrir>Ver la pregunta</button></section></div>`;
   const s = h ? h.s : quedan(), n = Math.ceil(s);
   const g = !h ? guia(2, '', CATS[q.c] + '. Tú puedes.') : h.ok ? guia(3, az(['¡Correcto!', '¡Eso es!', '¡Bravo!']), `Sumas <b>${h.p} puntos</b>: 100 por acertar y ${h.p - 100} por rapidez.`, 1)
@@ -210,13 +210,12 @@ V.juego = () => {
 };
 const jugarAyer = async b => {
   const d = ayer(); b.disabled = true; b.textContent = 'Preparando…';
-  try { const qs = aReto(await api.preguntas(d), d); if (!qs) throw 0; if (d == ayer() && repesca()) return empezar(0, d, qs); refresca() }
+  try { const qs = aReto(await api.preguntas(d), d); if (!qs) throw 0; if (d == ayer() && repesca()) return empezar(d, qs); refresca() }
   catch { refresca(); const m = $('#malayer'); if (m) m.textContent = 'No he podido traer las preguntas de ayer. Inténtalo otra vez.' }
 };
-const empezar = (ens, d = dia, qs = reto) => {
-  if (ens && !reserva) return;
-  if (!ens && (miDia(d) || !qs || !alDia || !enMarcha(temps, d))) return;
-  S.play = { u: yoId, d, ens: !!ens, giro: true, i: 0, dl: null, r: [], qs: ens ? montar(reserva, String(Math.random())) : qs }; guarda(); ir('giro'); girar();
+const empezar = (d = dia, qs = reto) => {
+  if (miDia(d) || !qs || !alDia || !enMarcha(temps, d)) return;
+  S.play = { u: yoId, d, giro: true, i: 0, dl: null, r: [], qs }; guarda(); ir('giro'); girar();
 };
 const abrir = () => { if (P().dl) return; P().dl = Date.now() + SEG * 1000; guarda(); son.abre(); pinta(); marcha() };
 const marcha = () => {
@@ -241,14 +240,14 @@ const siguiente = () => {
   if (p.i < NCAT - 1) { p.i++; guarda(); return pinta(1) }
   const pleno = p.r.every(x => x.ok), tot = p.r.reduce((t, x) => t + x.p, 0) + (pleno ? 100 : 0);
   p.fin = { tot, pleno };
-  if (!p.ens && !miDia(p.d)) { const m = p.r.map(x => +x.ok).join(''); const v = [tot, m, p.qs.map(q => q.c).join(), p.r.map(x => x.p).join()]; S.hecho = Object.fromEntries(Object.entries({ ...S.hecho, [yoId + '_' + p.d]: v }).slice(-6)); if (p.d != dia) tab = 'mes'; guardado = null; subir(p.d, ...v) }
+  if (!miDia(p.d)) { const m = p.r.map(x => +x.ok).join(''); const v = [tot, m, p.qs.map(q => q.c).join(), p.r.map(x => x.p).join()]; S.hecho = Object.fromEntries(Object.entries({ ...S.hecho, [yoId + '_' + p.d]: v }).slice(-6)); if (p.d != dia) tab = 'mes'; guardado = null; subir(p.d, ...v) }
   guarda(); son.fin(); ir('final');
 };
 V.final = () => {
   const p = P(), { tot, pleno } = p.fin, n = p.r.filter(x => x.ok).length, L = tabla(p.d, p.d), i = L.findIndex(x => x.id == yoId);
   const t = pleno ? ['¡Pleno!', 'Cinco de cinco. Me quito el sombrero.'] : n >= 3 ? ['¡Muy bien!', `${n} aciertos de 5. Eso es tener cabeza.`] : n ? ['Bien jugado', `${n} de 5. Mañana hay revancha.`] : ['Uy, qué día', 'Hoy no ha salido ninguna. Mañana hay cinco nuevas.'];
-  return `<div class="portada">${guia(pleno ? 7 : n >= 3 ? 3 : n ? 1 : 4, t[0], t[1] + (!p.ens && L.length > 1 && i >= 0 ? ` ${p.d == dia ? 'Vas' : 'En el reto de ayer vas'} en el puesto <b>${puesto(L, i)}</b> de ${L.length}.` : ''), 1)}</div>
-  <div class="dos"><section class="masa carta"><div class="total"><b>${tot}</b>puntos${p.ens ? ' de entrenamiento' : ''}</div>${pleno ? '<p style="text-align:center">Incluye 100 puntos extra por el pleno.</p>' : ''}${p.ens ? '<button class="masa b" data-ens>Entrenar otra vez</button>' : p.d == dia ? compartir() : ''}<button class="masa b sec" data-v="${p.ens ? 'hoy' : 'ranking'}">${p.ens ? 'Volver' : 'Ver el ranking'}</button></section>
+  return `<div class="portada">${guia(pleno ? 7 : n >= 3 ? 3 : n ? 1 : 4, t[0], t[1] + (L.length > 1 && i >= 0 ? ` ${p.d == dia ? 'Vas' : 'En el reto de ayer vas'} en el puesto <b>${puesto(L, i)}</b> de ${L.length}.` : ''), 1)}</div>
+  <div class="dos"><section class="masa carta"><div class="total"><b>${tot}</b>puntos</div>${pleno ? '<p style="text-align:center">Incluye 100 puntos extra por el pleno.</p>' : ''}${p.d == dia ? compartir() : ''}<button class="masa b sec" data-v="ranking">Ver el ranking</button></section>
   <section class="masa carta"><h2>Tus respuestas</h2><ul class="lista">${p.qs.map((q, k) => `<li class="masa">${icat(q.c)}<span class="n">${esc(q.ok)}<small>${esc(q.q)}</small></span><span class="p" style="color:${p.r[k].ok ? '#3d7d22' : '#c0342d'}">${p.r[k].ok ? '+' + p.r[k].p : 'Fallo'}</span></li>`).join('')}</ul></section></div>`;
 };
 
@@ -361,7 +360,7 @@ document.addEventListener('click', async e => {
   if ('espera' in d) { seguro = false; return pinta() }
   if ('inicia' in d) { b.disabled = true; b.textContent = 'Empezando…'; const h = dia; try { await api.iniciar(h, l => !enMarcha(l, h)); seguro = false; son.fin(); refresca() } catch (x) { b.disabled = false; b.textContent = 'Sí, empezar'; di(MAL[x?.code] || 'No he podido empezar la temporada. Inténtalo otra vez.') } return }
   if ('ayer' in d) return jugarAyer(b);
-  if ('jugar' in d) return empezar(); if ('ens' in d) return empezar(1);
+  if ('jugar' in d) return empezar();
   if ('empieza' in d) { P().giro = false; guarda(); return ir('juego') }
   if ('abrir' in d) return abrir(); if (d.op) return responde(+d.op); if ('sig' in d) return siguiente();
   if ('copia' in d) { const t = $('#msj').value; try { await navigator.clipboard.writeText(t); aviso = '¡Copiado! Pégalo en el grupo' } catch { aviso = 'Cópialo de aquí abajo' } pinta(); if (!$('#msj').hidden) $('#msj').select() }
