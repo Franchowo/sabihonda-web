@@ -13,8 +13,15 @@ $('f').onsubmit = async e => {
   if (c.length < 16) return di('La contraseña es demasiado corta.'); if (c !== $('d').value.trim()) return di('Las contraseñas no coinciden.');
   di('Comprobando…');
   try {
-    const r = await fetch(`https://api.github.com/repos/${REPO.dueno}/${REPO.nombre}/contents/preguntas/reserva.json`, { headers: { Authorization: 'Bearer ' + t }, cache: 'no-store' });
-    if (!r.ok) return di('Ese permiso no puede leer el repositorio de datos.');
+    const u = `https://api.github.com/repos/${REPO.dueno}/${REPO.nombre}/contents/preguntas/reserva.json`, h = { Authorization: 'Bearer ' + t };
+    const r = await fetch(u, { headers: h, cache: 'no-store' });
+    if (r.status == 401) return di('GitHub no reconoce ese texto. Puede estar mal copiado, caducado o borrado. Crea el permiso otra vez y cópialo entero con el botón de copiar.');
+    if (r.status == 404) return di(`El permiso funciona, pero no incluye el repositorio «${REPO.nombre}». Edítalo en GitHub: Repository access > Only select repositories > ${REPO.nombre}.`);
+    if (r.status == 403) return di('Al permiso le falta «Contents». Edítalo en GitHub: Permissions > Contents > Read and write.');
+    if (!r.ok) return di(`GitHub ha respondido con el error ${r.status}. Espera un minuto y prueba otra vez.`);
+    // Intento de guardado con una versión falsa: GitHub lo rechaza sin cambiar nada, pero revela si hay permiso de escritura.
+    const w = await fetch(u, { method: 'PUT', headers: h, body: JSON.stringify({ message: 'Prueba', branch: REPO.rama, content: 'e30=', sha: '0'.repeat(40) }) });
+    if (w.status != 409) return di('El permiso puede leer, pero no guardar. Cambia «Contents» a «Read and write» en GitHub.');
     const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([JSON.stringify(await cifrar(t, c))], { type: 'application/json' })); a.download = 'llave.json'; a.click();
     $('f').reset(); di('Listo. Se ha descargado llave.json, ya cifrada.');
   } catch { di('No he podido conectar con GitHub.') }
