@@ -14,9 +14,17 @@ self.addEventListener('fetch', e => {
 });
 self.addEventListener('push', e => {
   let m = {}; try { m = e.data.json() } catch { }
-  e.waitUntil(self.registration.showNotification(String(m.t || 'Sabihonda'), { body: String(m.c || 'Hay novedades en el reto.'), icon: 'icono-192.png', badge: 'aviso.png', lang: 'es', tag: String(m.g || 'sabihonda'), renotify: true }));
+  e.waitUntil((async () => {
+    // Con el juego a la vista, el mensaje del chat sale dentro. iPhone exige mostrar siempre el aviso.
+    if (String(m.g).startsWith('chat') && !/iPhone|iPad|Macintosh/.test(navigator.userAgent)) {
+      const l = (await self.clients.matchAll({ type: 'window' })).filter(c => c.visibilityState == 'visible');
+      if (l.length) return l.forEach(c => c.postMessage({ chat: String(m.c || '') }));
+    }
+    await self.registration.showNotification(String(m.t || 'Sabihonda'), { body: String(m.c || 'Hay novedades en el reto.'), icon: 'icono-192.png', badge: 'aviso.png', lang: 'es', tag: String(m.g || 'sabihonda'), renotify: true });
+  })());
 });
 self.addEventListener('notificationclick', e => {
   e.notification.close();
-  e.waitUntil(self.clients.matchAll({ type: 'window', includeUncontrolled: true }).then(l => l[0] ? l[0].focus() : self.clients.openWindow('./')));
+  const chat = e.notification.tag.startsWith('chat');
+  e.waitUntil(self.clients.matchAll({ type: 'window', includeUncontrolled: true }).then(l => { if (!l[0]) return self.clients.openWindow(chat ? './#chat' : './'); if (chat) l[0].postMessage({ ir: 'chat' }); return l[0].focus() }));
 });

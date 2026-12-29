@@ -42,12 +42,12 @@ const simulado = () => {
 
 export const conectar = async () => {
   const A = DEMO ? simulado() : github();
-  let cb, mal, mio = null, ult = '', aviso = null;
+  let cb, mal, mio = null, ult = '', aviso = null, suena = false;
   const fichas = async () => (await A.todo()).F;
   const idDe = async e => Array.from(deB64(await huella(e.toLowerCase(), 'sabihonda/email', 100000)).slice(0, 10), x => x.toString(16).padStart(2, '0')).join('');
   const sesion = s => { if (s) localStorage.sabiSesion = JSON.stringify(s); else delete localStorage.sabiSesion; aviso(s) };
   // Relee la ficha, aplica el cambio y reintenta si otra persona ha guardado a la vez.
-  const reintenta = async (ruta, saca, f, nota) => { for (let i = 0; ; i++) { const v = saca(await A.todo()), x = f(v?.x); if (!x) return mira(); try { await A.guarda(ruta, x, v?.oid, nota); return mira() } catch (e) { if (e.code != 'choque' || i > 5) throw e; await espera(300 + Math.random() * 900 * (i + 1)) } } };
+  const reintenta = async (ruta, saca, f, nota) => { for (let i = 0; ; i++) { const v = saca(await A.todo()), x = f(v?.x); if (!x) return mira(); try { await A.guarda(ruta, x, v?.oid, typeof nota == 'function' ? nota(x) : nota); return mira() } catch (e) { if (e.code != 'choque' || i > 5) throw e; await espera(300 + Math.random() * 900 * (i + 1)) } } };
   const cambia = (id, f) => reintenta(`jugadores/${id}.json`, t => t.F[id], f);
   const mira = async () => { if (!cb) return; try { const { F, T, C } = await A.todo(), t = JSON.stringify([F, T, C]); if (t == ult || !cb) return; ult = t; const ps = [], xs = []; for (const id in F) { const x = F[id].x; if (!x.n) continue; ps.push({ ...x, id }); for (const d in x.d || {}) xs.push({ u: id, d, v: x.d[d] || [] }) } cb(ps, xs, true, T?.x?.lista || [], C?.x) } catch (e) { if (!ult) mal?.(e) } };
   // Con el chat abierto se pregunta más a menudo.
@@ -84,8 +84,11 @@ export const conectar = async () => {
     // Solo se abre una temporada si no hay otra en marcha; si dos personas pulsan a la vez, vale la primera.
     iniciar: (inicio, libre) => reintenta('temporadas.json', t => t.T, x => { const l = x?.lista || []; return libre(l) ? { lista: [...l, { inicio }] } : null }, 'Empieza una temporada'),
     // Chat del día: al cambiar de día se empieza en blanco.
-    decir: (d, u, txt) => reintenta('chat.json', t => t.C, x => { const m = x?.dia >= d && Array.isArray(x.m) ? x.m : []; return { dia: x?.dia > d ? x.dia : d, m: [...m, [u, Date.now(), txt]].slice(-150) } }, 'Chat'),
-    callar: (u, cuando) => reintenta('chat.json', t => t.C, x => x?.m?.some(m => m[0] == u && m[1] == cuando) ? { ...x, m: x.m.filter(m => m[0] != u || m[1] != cuando) } : null, 'Chat'),
+    // t = último mensaje que hizo sonar el aviso, y k = cuántos van hoy. GitHub avisa de ese mensaje y, juntos, de los de los 45 s siguientes.
+    // Los demás llevan [skip ci] y no gastan minutos. A partir de 25 avisos en un día, suena como mucho cada 10 minutos.
+    decir: (d, u, txt) => reintenta('chat.json', t => t.C, x => { const sigue = x?.dia >= d && Array.isArray(x.m), m = sigue ? x.m : [], ya = Date.now(), t = sigue && x.t || 0, k = sigue && x.k || 0, s = ya < t || ya - t >= (k < 25 ? 45000 : 600000); suena = s; return { dia: x?.dia > d ? x.dia : d, t: s ? ya : t, k: k + s, m: [...m, [u, ya, txt]].slice(-150) } }, () => suena ? 'Chat' : 'Chat [skip ci]'),
+    callar: (u, cuando) => reintenta('chat.json', t => t.C, x => x?.m?.some(m => m[0] == u && m[1] == cuando) ? { ...x, m: x.m.filter(m => m[0] != u || m[1] != cuando) } : null, 'Chat [skip ci]'),
+    mira: () => mira(),
     ritmo: ms => { if (ms != cada) { cada = ms; toca = Date.now() + ms; if (ms < 45000) mira() } },
     preguntas: d => A.preguntas(d),
   };

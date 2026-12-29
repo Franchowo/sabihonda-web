@@ -1,8 +1,8 @@
 // Sabihonda: reto diario familiar. Las cuentas y los puntos están en datos.js; todo vive en un repositorio privado de GitHub.
-import { conectar, DEMO } from './datos.js?v=5';
-import { tarjeta, instalar, activar, apagar, repasa, alCambiarMovil } from './movil.js?v=4';
+import { conectar, DEMO } from './datos.js?v=6';
+import { tarjeta, instalar, activar, apagar, repasa, alCambiarMovil, limpiaChat } from './movil.js?v=5';
 import { nota, son, ambiente, ajusta, intenta } from './sonido.js?v=5';
-import { VERSION, CAMBIOS } from './version.js?v=1.2';
+import { VERSION, CAMBIOS } from './version.js?v=1.2.1';
 import { clave, jornada as hoy, proxima, CAMBIO } from './jornada.js?v=1';
 const SEG = 15, NCAT = 5, CATS = { historia: 'Historia', geografia: 'Geografía', ciencia: 'Ciencia', naturaleza: 'Naturaleza', cine: 'Cine y series', musica: 'Música', arte: 'Arte', literatura: 'Literatura', deportes: 'Deportes', cocina: 'Cocina', lengua: 'Lengua', inventos: 'Inventos', matematicas: 'Matemáticas', noticias: 'Noticias', cultura: 'Cultura' };
 const CK = Object.keys(CATS), $ = s => document.querySelector(s), app = $('#app');
@@ -409,7 +409,7 @@ const hilo = () => {
 V.chat = () => `<div class="portada mini">${guia(1, '', '<b>Prohibido hablar de las preguntas.</b> El chat se vacía cada día a las 7:00.')}</div><section class="carta chat juego"><ul id="hilo" aria-live="polite">${hilo()}</ul>
   <div class="emos" ${emos ? '' : 'hidden'}>${EMOS.map(e => `<button type="button" data-emo="${e}">${e}</button>`).join('')}</div><form class="escribe" data-f="chat"><button type="button" class="b sec" data-emos aria-label="Emojis" aria-expanded="${emos}">😊</button><input id="msg" maxlength="200" autocomplete="off" enterkeyhint="send" placeholder="Escribe a la familia" aria-label="Mensaje" value="${esc(borrador)}"><button class="masa b" aria-label="Enviar"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12L20 4l-5 16-4-6z"/></svg></button></form><p class="mal" id="mal" role="alert"></p></section>`;
 const alFinal = () => { const h = $('#hilo'); if (h) h.scrollTop = h.scrollHeight };
-const leido = () => { const u = deHoy().at(-1)?.[1] || 0; if (vista == 'chat' && u > (S.leido || 0)) { S.leido = u; guarda() } };
+const leido = () => { const u = deHoy().at(-1)?.[1] || 0; if (vista == 'chat' && u > (S.leido || 0)) { S.leido = u; guarda() } if (vista == 'chat' && !document.hidden) limpiaChat() };
 const globito = () => { const n = yoId && vista != 'chat' ? sinLeer() : 0, g = $('#sinleer'); g.hidden = !n; g.textContent = n > 9 ? '9+' : n };
 const pintaHilo = () => { const h = $('#hilo'); if (!h) return; const abajo = h.scrollHeight - h.scrollTop - h.clientHeight < 90; h.innerHTML = hilo(); if (abajo) alFinal(); leido() };
 // Freno para no destripar el reto: respuestas y frases de las preguntas de hoy (y de ayer, si aún se puede jugar).
@@ -566,6 +566,13 @@ const alDiaVersion = async () => {
   try { const v = (await (await fetch('version.js?' + Date.now(), { cache: 'no-store' })).text()).match(/VERSION = '([^']+)'/)?.[1]; if (v && v != VERSION && sessionStorage.sabiAct != v) { sessionStorage.sabiAct = v; location.reload() } } catch { }
 };
 document.addEventListener('visibilitychange', alDiaVersion);
+document.addEventListener('visibilitychange', () => document.hidden || leido());
+// Avisos del chat: con el juego abierto salen dentro, y al pulsar uno de fuera se abre el chat. Nunca interrumpen una partida.
+navigator.serviceWorker?.addEventListener('message', e => {
+  if (!yoId || !api) return; api.mira?.();
+  if (!CONSULTA.includes(vista) || girando || vista == 'chat') return;
+  if (e.data?.ir == 'chat') ir('chat'); else if (e.data?.chat) { dice(String(e.data.chat).split('\n').at(-1).slice(0, 90)); son.mensaje() }
+});
 /* ---- presentación de FranchAI Games, mientras se cargan los datos ---- */
 (async () => {
   const l = $('#logo'), rato = ms => new Promise(r => setTimeout(r, ms)), toque = () => new Promise(r => addEventListener('pointerdown', r, { once: true }));
