@@ -27,7 +27,7 @@ const github = () => {
     // Todas las fichas en una sola petición; cada una con su versión (oid).
     todo: async () => { const r = await lee(`object(expression:"${REPO.rama}:jugadores"){... on Tree{entries{name object{... on Blob{oid text}}}}} temp:object(expression:"${REPO.rama}:temporadas.json"){... on Blob{oid text}}`), F = {}; for (const e of r.object?.entries || []) if (/^[a-f0-9]{20}\.json$/.test(e.name)) try { F[e.name.slice(0, 20)] = { oid: e.object.oid, x: JSON.parse(e.object.text) } } catch { } return { F, T: r.temp ? { oid: r.temp.oid, x: JSON.parse(r.temp.text) } : null } },
     guarda: (ruta, x, oid, nota = 'Ficha de juego') => pide(`/repos/${REPO.dueno}/${REPO.nombre}/contents/${ruta}`, { method: 'PUT', body: JSON.stringify({ message: nota, branch: REPO.rama, content: b64(new TextEncoder().encode(JSON.stringify(x))), ...(oid && { sha: oid }) }) }),
-    preguntas: async d => { const b = a => `object(expression:"${REPO.rama}:preguntas/${a}.json"){... on Blob{text}}`, r = await lee(`dia:${b(d)} reserva:${b('reserva')}`), j = t => { try { return JSON.parse(t.text).cats } catch { return null } }; return { dia: j(r.dia), reserva: j(r.reserva) } },
+    preguntas: async d => { const b = a => `object(expression:"${REPO.rama}:preguntas/${a}.json"){... on Blob{text}}`, r = await lee(`dia:${b(d)}`), j = t => { try { return JSON.parse(t.text).cats } catch { return null } }; return { dia: j(r.dia) } },
   };
 };
 const simulado = () => {
@@ -36,7 +36,7 @@ const simulado = () => {
     abrir: async c => { if (c) { if (c !== 'familia-demo') return false; localStorage.demoLlave = 1 } return !!localStorage.demoLlave },
     todo: async () => { const { 'temporadas.json': T = null, ...l } = L(), F = {}; for (const k in l) F[k.slice(10, -5)] = l[k]; return { F, T } },
     guarda: async (id, x, oid) => { const l = L(); if ((l[id]?.oid || undefined) !== oid) falla('choque'); l[id] = { oid: String(Math.random()), x }; localStorage.demo = JSON.stringify(l) },
-    preguntas: async () => { const c = {}; for (const k of ['historia', 'cocina', 'matematicas', 'noticias', 'cultura', 'lengua', 'cine']) c[k] = ['A', 'B'].map(l => `Pregunta de ejemplo ${l} de ${k}|Correcta|Incorrecta 1|Incorrecta 2`); return { dia: c, reserva: c } },
+    preguntas: async () => { const c = {}; for (const k of ['historia', 'cocina', 'matematicas', 'noticias', 'cultura', 'lengua', 'cine']) c[k] = ['A', 'B'].map(l => `Pregunta de ejemplo ${l} de ${k}|Correcta|Incorrecta 1|Incorrecta 2`); return { dia: c } },
   };
 };
 

@@ -1,5 +1,5 @@
 // Sabihonda: reto diario familiar. Las cuentas y los puntos están en datos.js; todo vive en un repositorio privado de GitHub.
-import { conectar, DEMO } from './datos.js?v=3';
+import { conectar, DEMO } from './datos.js?v=4';
 import { tarjeta, instalar, activar, apagar, repasa, alCambiarMovil } from './movil.js?v=2';
 import { nota, son, ambiente, ajusta } from './sonido.js?v=3';
 import { clave, jornada as hoy, proxima, CAMBIO } from './jornada.js?v=1';
@@ -33,19 +33,17 @@ const montar = (banco, semilla) => {
 };
 
 /* ---- preguntas del día ---- */
-let dia = hoy(), reto = null, reserva = null, banco = 'cargando';
+let dia = hoy(), reto = null, banco = 'cargando';
 const aReto = (r, d) => {
   const qs = r.dia ? montar(r.dia, d) : [];
-  // Sin banco del día se tira de la reserva, igual para todos.
-  return qs.length == NCAT ? qs : r.reserva ? montar(r.reserva, d) : null;
+  return qs.length == NCAT ? qs : null;
 };
 const traeReto = async () => {
   const d = dia; reto = null; banco = 'cargando';
   try {
     const r = await api.preguntas(d);
     if (d != dia) return;
-    reserva = r.reserva || reserva;
-    reto = aReto({ ...r, reserva }, d); if (!reto) throw 0; banco = 'ok';
+    reto = aReto(r, d); if (!reto) throw 0; banco = 'ok';
   } catch { if (d == dia) banco = 'sin' }
   refresca();
 };
