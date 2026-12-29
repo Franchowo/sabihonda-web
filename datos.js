@@ -25,18 +25,18 @@ const github = () => {
       if (contrasena) await recuerda(k); return true;
     },
     // Todas las fichas en una sola petición; cada una con su versión (oid).
-    todo: async () => { const r = await lee(`object(expression:"${REPO.rama}:jugadores"){... on Tree{entries{name object{... on Blob{oid text}}}}} temp:object(expression:"${REPO.rama}:temporadas.json"){... on Blob{oid text}}`), F = {}; for (const e of r.object?.entries || []) if (/^[a-f0-9]{20}\.json$/.test(e.name)) try { F[e.name.slice(0, 20)] = { oid: e.object.oid, x: JSON.parse(e.object.text) } } catch { } return { F, T: r.temp ? { oid: r.temp.oid, x: JSON.parse(r.temp.text) } : null } },
+    todo: async () => { const r = await lee(`object(expression:"${REPO.rama}:jugadores"){... on Tree{entries{name object{... on Blob{oid text}}}}} temp:object(expression:"${REPO.rama}:temporadas.json"){... on Blob{oid text}} chat:object(expression:"${REPO.rama}:chat.json"){... on Blob{oid text}}`), F = {}; for (const e of r.object?.entries || []) if (/^[a-f0-9]{20}\.json$/.test(e.name)) try { F[e.name.slice(0, 20)] = { oid: e.object.oid, x: JSON.parse(e.object.text) } } catch { } const una = b => { if (!b) return null; try { return { oid: b.oid, x: JSON.parse(b.text) } } catch { return { oid: b.oid, x: null } } }; return { F, T: una(r.temp), C: una(r.chat) } },
     guarda: (ruta, x, oid, nota = 'Ficha de juego') => pide(`/repos/${REPO.dueno}/${REPO.nombre}/contents/${ruta}`, { method: 'PUT', body: JSON.stringify({ message: nota, branch: REPO.rama, content: b64(new TextEncoder().encode(JSON.stringify(x))), ...(oid && { sha: oid }) }) }),
-    preguntas: async d => { const b = a => `object(expression:"${REPO.rama}:preguntas/${a}.json"){... on Blob{text}}`, r = await lee(`dia:${b(d)}`), j = t => { try { return JSON.parse(t.text).cats } catch { return null } }; return { dia: j(r.dia) } },
+    preguntas: async d => { const b = a => `object(expression:"${REPO.rama}:preguntas/${a}.json"){... on Blob{text}}`, r = await lee(`dia:${b(d)}`), j = t => { try { const x = JSON.parse(t.text); return { cats: x.cats, mas: x.mas || {} } } catch { return null } }; return { dia: j(r.dia) } },
   };
 };
 const simulado = () => {
   const L = () => JSON.parse(localStorage.demo || '{}');
   return {
     abrir: async c => { if (c) { if (c !== 'familia-demo') return false; localStorage.demoLlave = 1 } return !!localStorage.demoLlave },
-    todo: async () => { const { 'temporadas.json': T = null, ...l } = L(), F = {}; for (const k in l) F[k.slice(10, -5)] = l[k]; return { F, T } },
+    todo: async () => { const { 'temporadas.json': T = null, 'chat.json': C = null, ...l } = L(), F = {}; for (const k in l) F[k.slice(10, -5)] = l[k]; return { F, T, C } },
     guarda: async (id, x, oid) => { const l = L(); if ((l[id]?.oid || undefined) !== oid) falla('choque'); l[id] = { oid: String(Math.random()), x }; localStorage.demo = JSON.stringify(l) },
-    preguntas: async () => { const c = {}; for (const k of ['historia', 'cocina', 'matematicas', 'noticias', 'cultura', 'lengua', 'cine']) c[k] = ['A', 'B'].map(l => `Pregunta de ejemplo ${l} de ${k}|Correcta|Incorrecta 1|Incorrecta 2`); return { dia: c } },
+    preguntas: async () => { const c = {}; for (const k of ['historia', 'cocina', 'matematicas', 'noticias', 'cultura', 'lengua', 'cine']) c[k] = ['A', 'B'].map(l => `Pregunta de ejemplo ${l} de ${k}|Correcta|Incorrecta 1|Incorrecta 2`); return { dia: { cats: c, mas: Object.fromEntries(Object.values(c).flat().map(l => [l.split('|')[0], 'Esta es una explicación de ejemplo, con un dato curioso para recordarla mejor.'])) } } },
   };
 };
 
@@ -49,8 +49,9 @@ export const conectar = async () => {
   // Relee la ficha, aplica el cambio y reintenta si otra persona ha guardado a la vez.
   const reintenta = async (ruta, saca, f, nota) => { for (let i = 0; ; i++) { const v = saca(await A.todo()), x = f(v?.x); if (!x) return mira(); try { await A.guarda(ruta, x, v?.oid, nota); return mira() } catch (e) { if (e.code != 'choque' || i > 5) throw e; await espera(300 + Math.random() * 900 * (i + 1)) } } };
   const cambia = (id, f) => reintenta(`jugadores/${id}.json`, t => t.F[id], f);
-  const mira = async () => { if (!cb) return; try { const { F, T } = await A.todo(), t = JSON.stringify([F, T]); if (t == ult || !cb) return; ult = t; const ps = [], xs = []; for (const id in F) { const x = F[id].x; if (!x.n) continue; ps.push({ ...x, id }); for (const d in x.d || {}) xs.push({ u: id, d, v: x.d[d] || [] }) } cb(ps, xs, true, T?.x?.lista || []) } catch (e) { if (!ult) mal?.(e) } };
-  setInterval(() => document.hidden || mira(), 45000); document.addEventListener('visibilitychange', () => document.hidden || mira());
+  const mira = async () => { if (!cb) return; try { const { F, T, C } = await A.todo(), t = JSON.stringify([F, T, C]); if (t == ult || !cb) return; ult = t; const ps = [], xs = []; for (const id in F) { const x = F[id].x; if (!x.n) continue; ps.push({ ...x, id }); for (const d in x.d || {}) xs.push({ u: id, d, v: x.d[d] || [] }) } cb(ps, xs, true, T?.x?.lista || [], C?.x) } catch (e) { if (!ult) mal?.(e) } };
+  // Con el chat abierto se pregunta más a menudo.
+  let cada = 45000, toca = 0; setInterval(() => { if (!document.hidden && Date.now() >= toca) { toca = Date.now() + cada; mira() } }, 2000); document.addEventListener('visibilitychange', () => document.hidden || mira());
   const api = {
     abierta: await A.abrir().catch(e => { if (e.code == 'sinllave') throw e; return false }),
     puerta: async c => api.abierta = await A.abrir(c),
@@ -82,6 +83,10 @@ export const conectar = async () => {
     puntos: ({ u, d, v }) => cambia(u, x => !x || x.d?.[d] ? null : { ...x, d: { ...x.d, [d]: v } }),
     // Solo se abre una temporada si no hay otra en marcha; si dos personas pulsan a la vez, vale la primera.
     iniciar: (inicio, libre) => reintenta('temporadas.json', t => t.T, x => { const l = x?.lista || []; return libre(l) ? { lista: [...l, { inicio }] } : null }, 'Empieza una temporada'),
+    // Chat del día: al cambiar de día se empieza en blanco.
+    decir: (d, u, txt) => reintenta('chat.json', t => t.C, x => { const m = x?.dia >= d && Array.isArray(x.m) ? x.m : []; return { dia: x?.dia > d ? x.dia : d, m: [...m, [u, Date.now(), txt]].slice(-150) } }, 'Chat'),
+    callar: (u, cuando) => reintenta('chat.json', t => t.C, x => x?.m?.some(m => m[0] == u && m[1] == cuando) ? { ...x, m: x.m.filter(m => m[0] != u || m[1] != cuando) } : null, 'Chat'),
+    ritmo: ms => { if (ms != cada) { cada = ms; toca = Date.now() + ms; if (ms < 45000) mira() } },
     preguntas: d => A.preguntas(d),
   };
   return api;

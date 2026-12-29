@@ -9,10 +9,11 @@ const sala = c => {
   for (let k = 0; k < 2; k++) { const d = b.getChannelData(k); let s = 0; for (let i = 0; i < n; i++) { const q = i / n; s += ((Math.random() * 2 - 1) - s) * (.5 - .42 * q); d[i] = s * (1 - q) ** 2.6 * Math.min(1, i / 500) } }
   const r = c.createConvolver(); r.buffer = b; return r;
 };
+const VOLUMEN = .75; // Volumen general de la música y los efectos.
 export const monta = c => {
   const fin = c.createDynamicsCompressor(), sale = c.createGain(), eco = sala(c), vuelta = c.createGain();
   fin.threshold.value = -16; fin.ratio.value = 3; fin.attack.value = .02; fin.release.value = .3; vuelta.gain.value = .75;
-  sale.connect(fin); eco.connect(vuelta).connect(fin); fin.connect(c.destination);
+  sale.connect(fin); eco.connect(vuelta).connect(fin); const todo = c.createGain(); todo.gain.value = VOLUMEN; fin.connect(todo).connect(c.destination);
   return { c, sale, eco };
 };
 export const pista = (M, seco, humedo, nivel) => { const g = M.c.createGain(), a = M.c.createGain(), b = M.c.createGain(); g.gain.value = nivel; a.gain.value = seco; b.gain.value = humedo; g.connect(a).connect(M.sale); g.connect(b).connect(M.eco); return g };
@@ -84,6 +85,8 @@ const despierta = () => {
 };
 for (const e of ['touchend', 'click', 'keydown']) addEventListener(e, despierta, true);
 document.addEventListener('visibilitychange', cambia);
+// Donde el navegador lo permite (la app instalada, casi siempre), se puede sonar sin esperar al primer toque.
+export const intenta = () => { despierta(); return ac?.state };
 export const estado = () => ({ audio: ac?.state, tema, compas, ...ajustes, niveles: Object.fromEntries(Object.entries(mezcla).map(([k, g]) => [k, +g.gain.value.toFixed(2)])) });
 
 /* ---- efectos: toques de marimba blanda, afinados con la música ---- */
@@ -99,5 +102,12 @@ export const son = {
   abre: () => frase([69, 76], .1, .11, .8),
   sabi: () => { gota(620, .07, .11, 1.35); setTimeout(() => gota(760, .06, .13, .8), 130) },
   fin: () => frase([65, 69, 72, 77], .13, .16, 1.4),
+  mensaje: () => frase([76, 81], .08, .09, .7),
+  // Sintonía de FranchAI Games: tres pliegues de papel y un arpegio.
+  marca: () => {
+    if (ajustes.mudo || !ajustes.efectos || ac?.state != 'running') return; const a = ac.currentTime, b = ac.createBuffer(1, ac.sampleRate * .3, ac.sampleRate), d = b.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
+    [0, .24, .5].forEach((t, i) => { const s = ac.createBufferSource(), f = ac.createBiquadFilter(), g = ac.createGain(); s.buffer = b; f.type = 'bandpass'; f.frequency.value = 1200 + i * 600; f.Q.value = 1.2; g.gain.setValueAtTime(.22, a + t); g.gain.exponentialRampToValueAtTime(.0008, a + t + .13); s.connect(f).connect(g).connect(mezcla.fx); s.start(a + t); s.stop(a + t + .15) });
+    [[60, .86], [67, .86], [76, .86], [79, 1.02], [84, 1.18], [91, 1.36]].forEach(([m, t]) => nota(m, t, .13, 1.7));
+  },
   corona: () => { frase([65, 69, 72, 77, 81], .12, .16, 1.6); [77, 81, 84].forEach(m => nota(m, .68, .11, 2.4)) },
 };
