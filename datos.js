@@ -63,7 +63,18 @@ export const conectar = async () => {
     salir: () => sesion(null),
     miembro: async id => !!(await fichas())[id],
     oir: (f, m) => { cb = f; mal = m; ult = ''; mira(); return () => { cb = null } },
-    perfil: (id, p) => cambia(id, x => x && { ...x, ...p }),
+    // Cada animal es de una sola persona, salvo que ya no quede ninguno libre.
+    perfil: async (id, p, total) => {
+      const otros = F => Object.entries(F).filter(([k, f]) => k != id && f.x.n).map(([k, f]) => ({ k, a: f.x.a, t: f.x.t || 0 }));
+      const F = await fichas(), era = F[id]?.x || {}, sigue = era.n && era.a === p.a, L = otros(F), llenos = new Set(L.map(o => o.a)).size >= total;
+      if (!sigue && !llenos && L.some(o => o.a === p.a)) { mira(); falla('animal') }
+      const t = sigue ? era.t || 0 : Date.now();
+      await cambia(id, x => x && { ...x, ...p, t });
+      // Si dos personas lo eligen a la vez, se lo queda la primera y la otra vuelve a como estaba.
+      if (!sigue && !llenos && otros(await fichas()).some(o => o.a === p.a && (o.t < t || (o.t == t && o.k < id)))) {
+        await cambia(id, x => { const { n, a, s, g, c, f, t: _, ...r } = x; return era.n ? { ...r, n: era.n, a: era.a, s: era.s, g: era.g, c: era.c, f: era.f, t: era.t || 0 } : r }); falla('animal');
+      }
+    },
     // Dispositivos que reciben avisos (como mucho cinco por persona).
     avisos: (id, h, sub) => cambia(id, x => { if (!x || (!sub && !x.av?.[h])) return; const { [h]: _, ...av } = x.av || {}; if (sub) av[h] = sub; return { ...x, av: Object.fromEntries(Object.entries(av).slice(-5)) } }),
     // El primer resultado del día es el que vale.

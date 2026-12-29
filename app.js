@@ -1,5 +1,5 @@
 // Sabihonda: reto diario familiar. Las cuentas y los puntos están en datos.js; todo vive en un repositorio privado de GitHub.
-import { conectar, DEMO } from './datos.js?v=2';
+import { conectar, DEMO } from './datos.js?v=3';
 import { tarjeta, instalar, activar, apagar, repasa, alCambiarMovil } from './movil.js?v=2';
 import { nota, son, ambiente, ajusta } from './sonido.js?v=3';
 import { clave, jornada as hoy, proxima, CAMBIO } from './jornada.js?v=1';
@@ -78,12 +78,12 @@ const oir = () => {
     temps = ts.filter(t => /^\d{4}-\d\d-\d\d$/.test(t?.inicio)).sort((a, b) => a.inicio < b.inicio ? -1 : 1);
     pf = {}; pts = {};
     if (!repasado) { const p = ps.find(x => x.id == yoId); if (p) { repasado = true; repasa(Object.keys(p.av || {}), guardaAviso).catch(() => { }) } }
-    for (const p of ps) pf[p.id] = { n: String(p.n || 'Sin nombre').slice(0, 16), a: num(p.a, 0, 7), s: num(p.s, 0, 8), g: num(p.g, 0, 5), c: num(p.c, 0, 5), f: num(p.f, 0, 7) };
+    for (const p of ps) pf[p.id] = { n: String(p.n || 'Sin nombre').slice(0, 16), a: num(p.a, 0, 8), s: num(p.s, 0, 8), g: num(p.g, 0, 5), c: num(p.c, 0, 5), f: num(p.f, 0, 8) };
     for (const x of xs) if (/^\d{4}-\d\d-\d\d$/.test(x.d)) (pts[x.u] ||= {})[x.d] = [num(x.v[0], 0, 1000), String(x.v[1] || '').replace(/[^01]/g, '').slice(0, 5), String(x.v[2] || ''), String(x.v[3] || '')];
     if (fresco) alDia = true;
     // Si una partida se quedó sin guardar por falta de red, se vuelve a intentar.
     for (const k in S.hecho) { const [u, d] = k.split('_'); if (u == yoId && !pts[u]?.[d] && guardado !== null) { guardado = null; subir(d, ...S.hecho[k]) } }
-    if (alDia && !yo() && vista != 'perfil') { ficha = { n: '', a: 0, s: 0, g: 0, c: 0, f: 0 }; return ir('perfil') }
+    if (alDia && !yo() && vista != 'perfil') { ficha = { n: '', a: Math.max(0, ANIMAL.findIndex((_, i) => !dueno(i))), s: 0, g: 0, c: 0, f: 0 }; return ir('perfil') }
     if (alDia && ['espera', 'cuenta', 'puerta'].includes(vista)) return entrarEnCasa();
     refresca();
   }, () => { fallo = 'No puedo leer los datos de la familia. Revisa la conexión y vuelve a entrar.'; refresca() });
@@ -127,11 +127,13 @@ const puesto = (L, i) => L.findIndex(x => x.p == L[i].p) + 1;
 /* ---- piezas de pantalla ---- */
 const sabi = (p, bote) => `<div class="sabi${bote ? ' bote' : ''}" role="img" aria-label="Sabi, la lechuza con sombrero" style="background-position:${p % 4 * 33.3333}% ${p > 3 ? 100 : 0}%"></div>`;
 const icat = c => { const i = CK.indexOf(c); return `<span class="cat" style="background-position:${i % 5 * 25}% ${Math.floor(i / 5) * 50}%"></span>` };
-const ANIMAL = ['Zorro', 'Gato', 'Perro', 'Conejo', 'Panda', 'León', 'Koala', 'Pingüino'];
-const PARTES = { a: ['Animal', ANIMAL], s: ['Cabeza', ['Nada', 'Chistera', 'Gorro de lana', 'Boina', 'Sombrero de paja', 'Corona', 'Gorro de fiesta', 'Gorra', 'Lazo']], g: ['Cara', ['Nada', 'Gafas redondas', 'Gafas de sol', 'Monóculo', 'Antifaz', 'Bigote']], c: ['Cuello', ['Nada', 'Pajarita', 'Bufanda', 'Corbata', 'Medalla', 'Collar de flores']], f: ['Fondo', ['Amarillo', 'Coral', 'Turquesa', 'Morado', 'Verde', 'Azul', 'Rosa', 'Naranja']] };
-const FONDO = ['#ffd964', '#ff9c92', '#7fd9d5', '#c3a0e6', '#a9dc83', '#86c5f2', '#ffb3d2', '#ffbd7a'];
+const ANIMAL = ['Zorro', 'Gato', 'Perro', 'Conejo', 'Panda', 'León', 'Koala', 'Pingüino', 'Tortuga'];
+const PARTES = { a: ['Animal', ANIMAL], s: ['Cabeza', ['Nada', 'Chistera', 'Gorro de lana', 'Boina', 'Sombrero de paja', 'Corona', 'Gorro de fiesta', 'Gorra', 'Lazo']], g: ['Cara', ['Nada', 'Gafas redondas', 'Gafas de sol', 'Monóculo', 'Antifaz', 'Bigote']], c: ['Cuello', ['Nada', 'Pajarita', 'Bufanda', 'Corbata', 'Medalla', 'Collar de flores']], f: ['Fondo', ['Amarillo', 'Coral', 'Turquesa', 'Morado', 'Verde', 'Azul', 'Rosa', 'Naranja', 'Noche']] };
+const FONDO = ['#ffd964', '#ff9c92', '#7fd9d5', '#c3a0e6', '#a9dc83', '#86c5f2', '#ffb3d2', '#ffbd7a', '#5d64a8'];
 const acc = i => `url(accesorios.webp) ${i % 6 * 20}% ${Math.floor(i / 6) * 50}%/600% 300%`;
-const ava = (p, k = '') => `<span class="av ${k}" role="img" aria-label="${ANIMAL[p.a]}" style="background:${[p.s && acc(p.s - 1), p.g && acc(p.g + 7), p.c && acc(p.c + 12), `url(animales.webp) ${p.a % 4 * 33.3333}% ${p.a > 3 ? 100 : 0}%/400% 200%`].filter(Boolean).join(',')} ${FONDO[p.f]}"></span>`;
+// Quién tiene ya un animal; si están todos cogidos, se puede repetir.
+const dueno = i => { const L = Object.entries(pf).filter(([id]) => id != yoId).map(([, p]) => p); return new Set(L.map(p => p.a)).size < ANIMAL.length ? L.find(p => p.a == i)?.n : null };
+const ava = (p, k = '') => `<span class="av ${k}" role="img" aria-label="${ANIMAL[p.a]}" style="background:${[p.s && acc(p.s - 1), p.g && acc(p.g + 7), p.c && acc(p.c + 12), `url(animales.webp?v=2) ${p.a % 3 * 50}% ${Math.floor(p.a / 3) * 50}%/300% 300%`].filter(Boolean).join(',')} ${FONDO[p.f]}"></span>`;
 const guia = (pose, tit, txt, bote) => `<div class="guia">${sabi(pose, bote)}<div class="masa globo" aria-live="polite">${tit ? `<h2>${tit}</h2>` : ''}<p>${txt}</p></div></div>`;
 const SI = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 13l5 5L19 7"/></svg>', NO = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>';
 const falta = () => { const a = new Date, m = Math.ceil((proxima(a) - a) / 6e4); return m >= 60 ? `${Math.floor(m / 60)} h ${m % 60} min` : `${m} min` };
@@ -151,7 +153,7 @@ V.cuenta = () => { const n = modo == 'nueva'; return `<div class="portada">${gui
   <label>Email<input id="email" type="email" autocomplete="email" required></label><label>${n ? 'Crea tu contraseña (mínimo 6 caracteres)' : 'Tu contraseña'}<input id="pass" type="password" autocomplete="${n ? 'new' : 'current'}-password" required minlength="6"></label>${error()}<button class="masa b gr">${n ? 'Crear cuenta' : 'Entrar'}</button>${n ? '<p class="nota">Tu email solo sirve para entrar. La familia ve tu nombre y tu animal.</p>' : '<button type="button" class="masa b sec" data-olvido>He olvidado mi contraseña</button>'}</form>` };
 V.perfil = () => { const nuevo = !yo(); return `<form class="dos" data-f="perfil"><section class="masa carta espejo">${ava(ficha, 'xxl')}<label>Nombre en el ranking<input id="nombre" maxlength="16" autocomplete="off" required value="${esc(ficha.n)}"></label>${error()}<button class="masa b">${nuevo ? '¡Listo, a jugar!' : 'Guardar cambios'}</button>${nuevo ? '' : `<button type="button" class="masa b sec" data-v="hoy">Volver sin guardar</button>`}<p class="nota">Has entrado como ${esc(email)}. <button type="button" class="enlace" data-salir>Cerrar sesión</button></p></section>
   <section class="masa carta"><h2>${nuevo ? 'Elige tu animal' : 'Tu look'}</h2><div class="tabs cinco">${Object.entries(PARTES).map(([k, p]) => `<button type="button" class="masa" data-parte="${k}" aria-pressed="${k == parte}">${p[0]}</button>`).join('')}</div>
-  <div class="ops-av">${PARTES[parte][1].map((t, i) => `<button type="button" data-pon="${i}" aria-pressed="${ficha[parte] == i}">${ava({ ...ficha, [parte]: i })}<span>${t}</span></button>`).join('')}</div></section></form>` };
+  <div class="ops-av">${PARTES[parte][1].map((t, i) => { const de = parte == 'a' && ficha.a != i && dueno(i); return `<button type="button" data-pon="${i}" aria-pressed="${ficha[parte] == i}" ${de ? 'disabled' : ''}>${ava({ ...ficha, [parte]: i })}<span>${de ? `De ${esc(de)}` : t}</span></button>` }).join('')}</div></section></form>` };
 
 const maquina = (qs, girada) => `<div class="masa maquina"><div class="rodillos">${[0, 1, 2, 3, 4].map(i => `<div class="hueco"><div class="visor"><div class="tira">${qs ? (girada ? icat(qs[i].c) : '<span class="cat vacia"></span>' + [...Array(12 + i * 5)].map(() => icat(az(CK))).join('') + icat(qs[i].c)) : ''}</div></div><p>${qs ? CATS[qs[i].c] : '&nbsp;'}</p></div>`).join('')}</div></div>`;
 V.hoy = () => {
@@ -329,7 +331,7 @@ const pinta = sube => {
 const ir = v => { vista = v; aviso = ''; if (CASA.includes(v) && location.hash != '#' + v) history.replaceState(null, '', '#' + v); pinta(1) };
 // Lo que llega de la red solo repinta las pantallas de consulta, nunca una partida ni un formulario.
 const refresca = () => { if ((CASA.includes(vista) || vista == 'final' || vista == 'repaso') && yo()) pinta() };
-const MAL = { existe: 'Ese email ya tiene cuenta. Pulsa «Ya tengo cuenta».', nocoincide: 'El email o la contraseña no coinciden.', llave: 'La llave del juego ha caducado. Avisa a quien lo administra.', red: 'No hay conexión. Inténtalo otra vez.' };
+const MAL = { animal: 'Alguien de la familia acaba de elegir ese animal. Escoge otro.', existe: 'Ese email ya tiene cuenta. Pulsa «Ya tengo cuenta».', nocoincide: 'El email o la contraseña no coinciden.', llave: 'La llave del juego ha caducado. Avisa a quien lo administra.', red: 'No hay conexión. Inténtalo otra vez.' };
 alCambiarMovil(() => { if (vista == 'puerta') { const c = $('#clave'), v = c?.value, act = document.activeElement == c; pinta(); if (v) $('#clave').value = v; if (act) $('#clave').focus() } else refresca() });
 const di = t => { fallo = t; const m = $('#mal'); if (m) m.textContent = t };
 
@@ -373,8 +375,10 @@ document.addEventListener('submit', async e => {
       if (!await api.puerta(c)) return di('Esa no es. Pregunta en casa y prueba otra vez.');
       ir('cuenta');
     } else if (f == 'cuenta') await api[modo == 'nueva' ? 'registrar' : 'entrar']($('#email').value.trim(), $('#pass').value);
-    else { const { a, s, g, c, f: fo } = ficha, n = $('#nombre').value.trim(); if (!n) return; const p = { n, a, s, g, c, f: fo }; await api.perfil(yoId, p); pf[yoId] = p; ir('hoy') }
-  } catch (x) { di(MAL[x?.code] || 'Algo ha fallado. Revisa la conexión y prueba otra vez.') } finally { b.disabled = false }
+    else { const { a, s, g, c, f: fo } = ficha, n = $('#nombre').value.trim(); if (!n) return; const p = { n, a, s, g, c, f: fo }; await api.perfil(yoId, p, ANIMAL.length); pf[yoId] = p; ir('hoy') }
+  } catch (x) {
+    if (x?.code == 'animal') { ficha.n = $('#nombre').value; parte = 'a'; fallo = MAL.animal; const l = ANIMAL.findIndex((_, i) => !dueno(i)); if (dueno(ficha.a)) ficha.a = yo()?.a ?? Math.max(0, l); return pinta(1) }
+    di(MAL[x?.code] || 'Algo ha fallado. Revisa la conexión y prueba otra vez.') } finally { b.disabled = false }
 });
 document.addEventListener('keydown', e => { if (vista == 'juego' && /^[123]$/.test(e.key) && P()?.dl) responde(e.key - 1) });
 addEventListener('hashchange', () => { const v = location.hash.slice(1); if (CASA.includes(vista) && CASA.includes(v) && v != vista) ir(v) });
