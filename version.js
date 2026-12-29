@@ -1,6 +1,7 @@
 // Control de versiones. Con cada actualización: subir VERSION y añadir arriba lo nuevo.
-export const VERSION = '1.2.1';
+export const VERSION = '1.2.2';
 export const CAMBIOS = [
+  ['1.2.2', '30 de diciembre de 2026', ['Música mucho más suave y ligera.']],
   ['1.2.1', '29 de diciembre de 2026', ['Avisos cuando alguien escribe en el chat familiar.']],
   ['1.2', '29 de diciembre de 2026', ['Presentación de FranchAI Games al abrir el juego.', 'Chat diario para la familia, que se vacía a las 7:00.', 'Perfil de cada persona con estadísticas, categorías y vitrina de premios.', 'La máquina gira para todos al abrir el reto del día.', 'Maligochi: desde el día 8, quienes van al final juegan una pregunta bonus.', 'Un trofeo distinto en cada temporada, y medallas para el segundo y el tercero.', 'Resumen diario y etiquetas para aprender de cada pregunta.', 'Calendario para volver a los días anteriores.', 'El botón de volver del móvil ya no cierra el juego.', 'Avisos nuevos y volumen más bajo.']],
   ['1.1', '29 de diciembre de 2026', ['Tres animales nuevos: rana, mono y alpaca.', 'Doce opciones de cabeza, cara, cuello y fondo.', 'Diseño más claro y fácil de leer.', 'Sabi y los animales parpadean, hablan y reaccionan.', 'Música nueva, más relajante.']],

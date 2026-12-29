@@ -41,12 +41,13 @@ const grave = (c, sale, m, t, dur, v) => { const g = c.createGain(); g.gain.setV
    Cada compás tiene un acorde (bajo y notas). La melodía pasea por la escala con ritmos sencillos
    y silencios, así que nunca es exactamente la misma vuelta. */
 const ESCALA = [65, 67, 69, 72, 74, 77, 79, 81, 84];
+// nivel: volumen de la música de cada tema; los efectos van aparte.
 export const TEMAS = {
   // Menús: tranquila y luminosa.
-  casa: { s: .43, pad: .034, bajo: .12, v: .15, dur: 3, humedo: .5, acordes: [[41, 57, 60, 64, 67], [38, 57, 60, 64, 65], [46, 58, 62, 65, 69], [48, 55, 60, 62, 67], [41, 57, 60, 64, 67], [45, 55, 60, 64, 67], [46, 58, 62, 65, 69], [48, 58, 60, 65, 67]],
-    ritmos: [[0, 3, 4], [0, 2, 5], [1, 3, 6], [0, 4], [2, 3, 4]], calla: 4 },
+  casa: { nivel: .4, s: .46, pad: .026, bajo: .06, v: .15, dur: 3, humedo: .5, acordes: [[41, 57, 60, 64, 67], [38, 57, 60, 64, 65], [46, 58, 62, 65, 69], [48, 55, 60, 62, 67], [41, 57, 60, 64, 67], [45, 55, 60, 64, 67], [46, 58, 62, 65, 69], [48, 58, 60, 65, 67]],
+    ritmos: [[0, 4], [0, 3, 5], [1, 5], [0, 4], [2, 4]], calla: 3 },
   // Preguntas: solo una melodía muy ligera sobre un fondo casi imperceptible.
-  juego: { s: .56, pad: .017, bajo: 0, v: .085, dur: 3.8, humedo: .65, acordes: [[0, 57, 60, 64, 67], [0, 55, 60, 64, 67], [0, 57, 60, 62, 65], [0, 58, 62, 65, 69]],
+  juego: { nivel: .5, s: .56, pad: .017, bajo: 0, v: .085, dur: 3.8, humedo: .65, acordes: [[0, 57, 60, 64, 67], [0, 55, 60, 64, 67], [0, 57, 60, 62, 65], [0, 58, 62, 65, 69]],
     ritmos: [[0, 4], [2], [0, 5], [3]], calla: 0 },
 };
 let sitio = 4;
@@ -69,7 +70,7 @@ const avanza = () => {
   if (cuando < ac.currentTime) cuando = ac.currentTime + .12;
   while (cuando < ac.currentTime + .6) { toca(ac, mezcla[tema], TEMAS[tema], compas++, cuando); cuando += TEMAS[tema].s * 8 }
 };
-const nivela = () => { if (ac) for (const k in TEMAS) { const g = mezcla[k].gain, a = ac.currentTime, v = k == tema && suenaMusica() ? 1 : 0; g.cancelScheduledValues(0); g.setValueAtTime(g.value, a); g.linearRampToValueAtTime(v, a + (v ? 1.2 : .7)) } };
+const nivela = () => { if (ac) for (const k in TEMAS) { const g = mezcla[k].gain, a = ac.currentTime, v = k == tema && suenaMusica() ? TEMAS[k].nivel : 0; g.cancelScheduledValues(0); g.setValueAtTime(g.value, a); g.linearRampToValueAtTime(v, a + (v ? 1.2 : .7)) } };
 const cambia = () => { if (!ac) return; if (document.hidden || ajustes.mudo) ac.suspend(); else ac.resume().then(() => { nivela(); avanza() }, () => { }); nivela() };
 export const ajusta = a => { ajustes = { ...ajustes, ...a }; cambia() };
 export const ambiente = k => { if (k == tema) return; tema = k; compas = 0; cuando = 0; nivela(); avanza() };
