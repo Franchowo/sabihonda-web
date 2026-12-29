@@ -1,0 +1,1 @@
+{"name": "Sabihonda", "short_name": "Sabihonda", "lang": "es", "start_url": "./", "display": "standalone", "background_color": "#5cc6cf", "theme_color": "#2fadc6", "icons": [{"src": "icono.png", "sizes": "512x512", "type": "image/png"}]}

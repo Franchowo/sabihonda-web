@@ -1,0 +1,139 @@
+<!DOCTYPE html>
+<html lang="es"><head><meta charset="utf-8">
+<title>Sabihonda</title>
+<meta name="description" content="El reto diario de cultura para la familia.">
+<meta name="robots" content="noindex">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icono.png">
+<link rel="apple-touch-icon" href="icono.png">
+<meta name="theme-color" content="#2fadc6">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link href="https://fonts.googleapis.com/css2?family=Nunito:wght@600;800;900&family=Titan+One&display=swap" rel="stylesheet">
+<style>
+:root{--ink:#3a2140;--suave:#6d5273;--crema:#fff4df;--coral:#ff6d61;--sol:#ffc52e;--uva:#7b3fa0;--mar:#35b8b5;--luz:inset 3px 4px 6px #ffffffa0,inset -4px -7px 9px #3a214033}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;color-scheme:light;color:var(--ink);font:700 17px/1.45 Nunito,"Trebuchet MS",sans-serif;background:#5cc6cf;-webkit-tap-highlight-color:transparent}
+#fondo{position:fixed;inset:0;background:url(fondo.webp) 50% 100%/cover;z-index:-1}
+h1,h2,h3,.t{font-family:"Titan One","Arial Rounded MT Bold",sans-serif;font-weight:400;line-height:1.08;margin:0;text-wrap:balance}
+p{margin:0}
+button,input,textarea{font:inherit;color:inherit}
+:focus-visible{outline:4px solid var(--uva);outline-offset:3px}
+#marco{min-height:100%;max-width:980px;margin:auto;padding:12px 16px 112px;display:flex;flex-direction:column;gap:14px}
+#marco.jugando{padding-bottom:24px}
+header{display:flex;align-items:center;gap:10px}
+header h1{font-size:30px;color:#fff;text-shadow:0 2px 0 #1d7f95,0 4px 0 #1d7f95,0 7px 8px #0b475555;margin-right:auto}
+#app{display:grid;gap:18px;flex:1;align-content:start}
+/* piezas de plastilina */
+.masa{background:var(--c,var(--crema)) url(textura.webp) 0 0/400px;background-blend-mode:multiply;border:0;border-radius:30px 26px 32px 24px/26px 32px 24px 30px;box-shadow:var(--luz),0 6px 0 -1px var(--s,#d9b98d),0 12px 16px #3a214040}
+.carta{padding:22px;display:grid;gap:16px;align-content:start}
+button{cursor:pointer}
+.b{--c:var(--sol);--s:#d18f0c;min-height:52px;padding:10px 24px 12px;font:400 20px/1.15 "Titan One","Arial Rounded MT Bold",sans-serif;transition:transform .12s}
+.b:hover{transform:translateY(-2px) rotate(-.4deg)}.b:active{transform:translateY(4px) scale(.985)}
+.b.gr{font-size:26px;min-height:68px}.b.sec{--c:#fff;--s:#d9c3a3;font-size:17px}
+.b[disabled]{opacity:.55;cursor:default;transform:none}
+.red{--c:var(--crema);width:48px;height:48px;padding:0;display:grid;place-items:center;border-radius:50%;flex:none}
+.red{overflow:hidden}.red .av{width:48px;border-radius:0}.red svg{width:24px}
+/* dibujos */
+.sabi{aspect-ratio:500/540;background:url(sabi.webp) 0 0/400% 200%;transform-origin:50% 95%;animation:respira 3.2s ease-in-out infinite}
+.cat{display:block;aspect-ratio:1;background:url(categorias.webp) 0 0/500% 300%;flex:none}
+.av{display:block;aspect-ratio:320/360;border-radius:26%;flex:none;box-shadow:inset 2px 3px 5px #ffffff90,inset -3px -4px 6px #3a214026}
+@keyframes respira{50%{transform:scale(1.018,.982)}}
+@keyframes bote{0%{transform:scale(1.1,.86)}35%{transform:translateY(-9%) scale(.95,1.06)}70%{transform:scale(1.05,.95)}}
+@keyframes entra{from{transform:scale(.86)}60%{transform:scale(1.03)}}
+.bote{animation:bote .6s ease-out 2,respira 3.2s 1.2s ease-in-out infinite}
+/* Sabi habla */
+.guia{display:grid;grid-template-columns:132px 1fr;align-items:center;gap:8px}
+.globo{position:relative;padding:16px 20px;justify-self:start;animation:entra .35s}
+.globo::before{content:"";position:absolute;left:-13px;top:50%;width:26px;height:22px;background:#fdf1dc;transform:translateY(-50%) skewY(28deg);border-radius:8px;z-index:-1}
+.globo h2{font-size:24px;margin-bottom:3px}
+.portada .guia{grid-template-columns:36% 1fr}
+.portada .globo h2{font-size:clamp(25px,5vw,34px)}
+/* tragaperras */
+.maquina{--c:var(--coral);--s:#b93d35;padding:16px 12px 8px}
+.rodillos{display:grid;grid-template-columns:repeat(5,1fr);gap:7px}
+.visor{aspect-ratio:1;overflow:hidden;border-radius:18%;background:#fff6e4;box-shadow:inset 0 5px 9px #3a214077,inset 0 -3px 6px #3a214033;position:relative}
+.visor::after{content:"";position:absolute;inset:0;border-radius:inherit;box-shadow:inset 0 7px 9px #3a214055,inset 0 -5px 8px #3a214033;transition:opacity .3s}
+.tira{will-change:transform}.tira .cat{width:100%}.cat.vacia{background:none}
+.hueco p{text-align:center;font:900 13px/1.1 Nunito,sans-serif;min-height:2.3em;padding-top:7px;margin:0 -4px;opacity:0;color:#3a1220}
+.hueco.ya p{opacity:1}.hueco.ya .visor{animation:entra .35s}.hueco.ya .visor::after{opacity:.35}
+/* perfil y entrada */
+.espejo{justify-items:stretch}.av.xxl{width:min(230px,70%);margin:auto;border-radius:24%}
+.ops-av{display:grid;grid-template-columns:repeat(auto-fill,minmax(88px,1fr));gap:10px}
+.ops-av button{border:0;background:none;padding:6px 6px 8px;border-radius:24px;font-size:13px;font-weight:800;line-height:1.15;display:grid;gap:5px;align-content:start}
+.ops-av [aria-pressed=true]{background:#7b3fa0;color:#fff}
+.tabs.dos2{grid-template-columns:1fr 1fr}.tabs.cinco{grid-template-columns:repeat(5,1fr)}
+.enlace{border:0;background:none;padding:6px 2px;text-decoration:underline;font-weight:900}
+.mal{color:#b3261e;font-weight:900}.mal:empty{display:none}.portada+.mal{background:#fff4df;padding:12px 18px;border-radius:18px}
+.fila{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+.fila>.b{flex:1 1 auto}
+.nota{font-size:15px;color:var(--suave)}
+.datos{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;text-align:center}
+.datos div{--c:#ffe2b0;--s:#dfb473;padding:10px 6px 12px;border-radius:20px;font-size:14px;line-height:1.2}
+.datos b{display:block;font:400 27px/1.1 "Titan One",sans-serif}
+/* pregunta */
+.progreso{display:flex;gap:8px;justify-content:center}
+.progreso i{width:26px;height:26px;border-radius:50%;--c:#fff;--s:#b9d9d6;display:grid;place-items:center}
+.progreso .si{--c:#6fc247;--s:#478b28}.progreso .no{--c:var(--coral);--s:#bd3c35}.progreso .ya{--c:var(--sol);--s:#d18f0c}
+.progreso svg{width:16px;stroke:#fff;stroke-width:4;fill:none;stroke-linecap:round;stroke-linejoin:round}
+.reloj{display:flex;align-items:center;gap:12px}
+.reloj b{font:400 34px/1 "Titan One",sans-serif;width:1.5em;text-align:center;flex:none}
+.bolas{display:grid;grid-template-columns:repeat(15,1fr);gap:3px;flex:1}
+.bolas i{aspect-ratio:1;border-radius:50%;--c:var(--mar);--s:#1f8583;box-shadow:var(--luz);transition:transform .35s}
+.bolas i.f{transform:scale(.75,.2) translateY(150%);opacity:.35}
+.prisa .bolas i{--c:var(--coral)}.prisa b{color:#c9302a}
+.preg{font:400 clamp(23px,4.6vw,32px)/1.16 "Titan One","Arial Rounded MT Bold",sans-serif}
+.ops{display:grid;gap:14px}
+.op{--c:#fff;--s:#d9c3a3;min-height:62px;padding:12px 18px;text-align:left;font-weight:900;font-size:19px;line-height:1.2;display:flex;gap:14px;align-items:center;transition:transform .12s}
+.op:not([disabled]):hover{transform:translateX(5px)}
+.op span:first-child{background:var(--uva);color:#fff;width:36px;height:36px;border-radius:50%;display:grid;place-items:center;flex:none;font:400 18px "Titan One",sans-serif;box-shadow:var(--luz)}
+.op[disabled]{cursor:default;color:inherit}
+.op.si{--c:#8fd863;--s:#4f962e}.op.no{--c:#ff9b90;--s:#c5473f}.op.nada{opacity:.6}
+.op em{margin-left:auto;font-style:normal;font-size:14px;text-align:right}
+.catg{display:grid;justify-items:center;gap:6px;text-align:center;padding:30px 22px}
+.catg .cat{width:180px;animation:bote .6s ease-out}
+.catg h2{font-size:40px;margin-bottom:12px}
+/* resultado y ranking */
+.total{text-align:center}.total b{display:block;font:400 76px/1 "Titan One",sans-serif;color:var(--uva)}
+.lista{display:grid;gap:9px;padding:0;margin:0;list-style:none}
+.lista li{display:flex;align-items:center;gap:10px;padding:8px 14px;border-radius:20px;--c:#fffaf0;--s:#e3c8a0;box-shadow:var(--luz),0 3px 0 var(--s)}
+.lista li.yo{--c:#ffe08a;--s:#d9a52c}
+.lista .av{width:44px}.lista .cat{width:46px}
+.lista .n{flex:1;line-height:1.2;overflow-wrap:anywhere}.lista small{display:block;font-size:13px;color:var(--suave)}
+.lista .p{font:400 21px/1 "Titan One",sans-serif;white-space:nowrap}
+.lista .k{width:1.6em;text-align:center;font:400 19px "Titan One",sans-serif;flex:none}
+.campeon{width:78px}
+.podio{display:grid;grid-template-columns:repeat(3,1fr);align-items:end;gap:8px;text-align:center;line-height:1.15}
+.podio .av{width:min(80px,90%);margin:0 auto 6px}
+.podio .av.g{width:min(112px,100%)}
+.podio .esc{border-radius:20px 20px 10px 10px;padding:12px 4px;font:400 20px/1.15 "Titan One",sans-serif}
+.podio .esc small{display:block;font:800 14px/1.2 Nunito,sans-serif;overflow-wrap:anywhere}
+.tabs{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}
+.tabs button{--c:#fff;--s:#d9c3a3;min-height:46px;padding:4px;font-weight:900;font-size:15px;border-radius:18px}
+.tabs [aria-pressed=true]{--c:var(--uva);--s:#4d2267;color:#fff}
+label{display:grid;gap:6px}
+input,textarea{width:100%;background:#fff;border:0;border-radius:18px;padding:13px 16px;box-shadow:inset 2px 4px 7px #3a214040,inset -1px -2px 3px #fff;font-size:17px}
+textarea{min-height:88px;resize:vertical;font-size:15px}
+nav{position:fixed;z-index:5;left:50%;bottom:max(14px,env(safe-area-inset-bottom));transform:translateX(-50%);width:min(440px,calc(100% - 28px));display:grid;grid-template-columns:1fr 1fr 1.25fr;gap:6px;padding:8px;--c:#fff4df}
+nav button{border:0;background:none;min-height:48px;border-radius:20px;font:400 17px "Titan One",sans-serif}
+nav [aria-current=page]{background:var(--uva);color:#fff;box-shadow:var(--luz)}
+.jugando~nav{display:none}
+ol.pasos{margin:0;padding-left:1.3em;display:grid;gap:9px}
+[hidden]{display:none!important}
+@media(min-width:820px){.dos{display:grid;grid-template-columns:1fr 1fr;gap:20px;align-items:start}.portada .guia{grid-template-columns:240px 1fr}.portada .globo{max-width:460px}.juego{max-width:700px;width:100%;margin:0 auto}}
+@media(max-width:819px){.dos{display:grid;gap:18px}}
+@media(max-width:480px){.portada .guia{grid-template-columns:37% 1fr}.guia{grid-template-columns:104px 1fr}.carta{padding:18px 15px}.globo{padding:13px 15px;font-size:16px}.globo h2{font-size:21px}.maquina{padding:12px 8px 4px}.rodillos{gap:5px}.hueco p{font-size:11px}.tabs.cinco button{font-size:12.5px}.total b{font-size:62px}}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+@media(max-width:480px){.portada .guia{grid-template-columns:37% 1fr}}
+@media(max-width:480px){.tabs{gap:4px}.tabs button{font-size:13px}}
+</style></head><body>
+<div id="fondo"></div>
+<div id="marco">
+<header><h1>Sabihonda</h1>
+<button class="masa red" id="son" aria-label="Sonido"></button>
+<button class="masa red" id="yo" aria-label="Cambiar de jugador"></button></header>
+<main id="app"></main>
+</div>
+<nav class="masa" aria-label="Secciones"><button data-v="hoy">Hoy</button><button data-v="ranking">Ranking</button><button data-v="reglas">Cómo se juega</button></nav>
+<script type="module" src="app.js"></script>
+</body></html>

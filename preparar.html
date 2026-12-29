@@ -1,0 +1,22 @@
+<!DOCTYPE html><html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex"><title>Preparar la llave</title>
+<style>body{margin:0;background:#5cc6cf;color:#3a2140;font:700 17px/1.5 Nunito,"Trebuchet MS",sans-serif}main{max-width:620px;margin:24px auto;background:#fff4df;border-radius:28px;padding:26px;display:grid;gap:16px}h1,p{margin:0}label{display:grid;gap:6px}input{font:inherit;padding:12px 14px;border:2px solid #d9b98d;border-radius:14px;width:100%;box-sizing:border-box}button{font:inherit;font-weight:900;padding:14px;border:0;border-radius:18px;background:#ffc52e;cursor:pointer}#o{font-weight:900}small{font-size:15px}</style></head><body><main>
+<h1>Preparar la llave</h1><p>Cifra tu permiso de GitHub con la contraseña familiar. Todo ocurre en este navegador: solo se consulta a GitHub para comprobar el permiso.</p>
+<form id="f" style="display:grid;gap:16px"><label>Permiso de GitHub (empieza por github_pat_)<input id="t" type="password" autocomplete="off" required></label>
+<label>Contraseña familiar<input id="c" type="password" autocomplete="new-password" required minlength="16"><small>Al menos 16 caracteres. Lo mejor son cuatro o cinco palabras sin relación entre sí. No uses nombres ni fechas de la familia.</small></label>
+<label>Repítela<input id="d" type="password" autocomplete="new-password" required></label><button>Crear llave.json</button></form><p id="o" role="status"></p></main>
+<script type="module">
+import { REPO } from './config.js'; import { cifrar } from './cripto.js';
+const $ = i => document.getElementById(i), di = t => $('o').textContent = t;
+$('f').onsubmit = async e => {
+  e.preventDefault(); const t = $('t').value.trim(), c = $('c').value.trim();
+  if (!t.startsWith('github_pat_')) return di('Usa un permiso «fine-grained», limitado a un solo repositorio.');
+  if (c.length < 16) return di('La contraseña es demasiado corta.'); if (c !== $('d').value.trim()) return di('Las contraseñas no coinciden.');
+  di('Comprobando…');
+  try {
+    const r = await fetch(`https://api.github.com/repos/${REPO.dueno}/${REPO.nombre}/contents/preguntas/reserva.json`, { headers: { Authorization: 'Bearer ' + t }, cache: 'no-store' });
+    if (!r.ok) return di('Ese permiso no puede leer el repositorio de datos.');
+    const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([JSON.stringify(await cifrar(t, c))], { type: 'application/json' })); a.download = 'llave.json'; a.click();
+    $('f').reset(); di('Listo. Se ha descargado llave.json, ya cifrada.');
+  } catch { di('No he podido conectar con GitHub.') }
+};
+</script></body></html>
