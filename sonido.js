@@ -1,66 +1,103 @@
 // Música y efectos creados al vuelo: sin archivos que descargar.
-let ac, mezcla = {}, tema = null, paso = 0, cuando = 0, ajustes = { mudo: false, musica: true, efectos: true };
-const hz = m => 440 * 2 ** ((m - 69) / 12);
+let ac, mesa = null, mezcla = {}, tema = null, compas = 0, cuando = 0, ajustes = { mudo: false, musica: true, efectos: true };
+const hz = m => 440 * 2 ** ((m - 69) / 12), azar = (a, b) => a + Math.random() * (b - a);
 
-// Una nota de láminas de madera, como una kalimba.
-const lamina = (c, sale, m, t, dur, v) => {
-  const g = c.createGain(), f = c.createBiquadFilter(); f.type = 'lowpass'; f.frequency.value = 2200;
-  g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(v, t + .012); g.gain.exponentialRampToValueAtTime(.0004, t + dur);
-  for (const [tipo, k, n] of [['triangle', 1, 1], ['sine', 2, .22]]) { const o = c.createOscillator(), h = c.createGain(); o.type = tipo; o.frequency.value = hz(m) * k; h.gain.value = n; o.connect(h).connect(f); o.start(t); o.stop(t + dur + .05) }
+/* ---- instrumentos ---- */
+// Sala: eco corto y cálido que da aire a todo lo que suena.
+const sala = c => {
+  const n = c.sampleRate * 2.6 | 0, b = c.createBuffer(2, n, c.sampleRate);
+  for (let k = 0; k < 2; k++) { const d = b.getChannelData(k); let s = 0; for (let i = 0; i < n; i++) { const q = i / n; s += ((Math.random() * 2 - 1) - s) * (.5 - .42 * q); d[i] = s * (1 - q) ** 2.6 * Math.min(1, i / 500) } }
+  const r = c.createConvolver(); r.buffer = b; return r;
+};
+export const monta = c => {
+  const fin = c.createDynamicsCompressor(), sale = c.createGain(), eco = sala(c), vuelta = c.createGain();
+  fin.threshold.value = -16; fin.ratio.value = 3; fin.attack.value = .02; fin.release.value = .3; vuelta.gain.value = .75;
+  sale.connect(fin); eco.connect(vuelta).connect(fin); fin.connect(c.destination);
+  return { c, sale, eco };
+};
+export const pista = (M, seco, humedo, nivel) => { const g = M.c.createGain(), a = M.c.createGain(), b = M.c.createGain(); g.gain.value = nivel; a.gain.value = seco; b.gain.value = humedo; g.connect(a).connect(M.sale); g.connect(b).connect(M.eco); return g };
+const onda = (c, tipo, f, t, hasta, desafina = 0) => { const o = c.createOscillator(); o.type = tipo; o.frequency.value = f; o.detune.value = desafina; o.start(t); o.stop(hasta); return o };
+// Piano de fieltro: ataque blando, armónicos que se apagan antes que la nota.
+const fieltro = (c, sale, m, t, v, dur) => {
+  const p = c.createStereoPanner ? c.createStereoPanner() : c.createGain(), f = c.createBiquadFilter(); if (p.pan) p.pan.value = Math.max(-.45, Math.min(.45, (m - 72) / 26));
+  f.type = 'lowpass'; f.frequency.setValueAtTime(Math.min(3600, hz(m) * 5), t); f.frequency.exponentialRampToValueAtTime(Math.max(300, hz(m) * 1.4), t + dur * .6);
+  for (const [k, n, d] of [[1, 1, 1], [2.001, .26, .45], [3.003, .07, .22]]) {
+    const g = c.createGain(); g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(v * n, t + .016); g.gain.exponentialRampToValueAtTime(v * n * .32, t + .016 + dur * d * .28); g.gain.exponentialRampToValueAtTime(.00005, t + dur * d);
+    onda(c, 'sine', hz(m) * k, t, t + dur * d + .05, azar(-3, 3)).connect(g).connect(f);
+  }
+  f.connect(p).connect(sale);
+};
+// Colchón: acorde que entra y sale despacio, como una respiración.
+const colchon = (c, sale, notas, t, dur, v) => {
+  const f = c.createBiquadFilter(), g = c.createGain(); f.type = 'lowpass'; f.Q.value = .3; f.frequency.setValueAtTime(420, t); f.frequency.linearRampToValueAtTime(900, t + dur * .5); f.frequency.linearRampToValueAtTime(420, t + dur + 1.6);
+  g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(v, t + 1.5); g.gain.setValueAtTime(v, t + dur - .4); g.gain.linearRampToValueAtTime(0, t + dur + 1.9);
+  for (const m of notas) for (const d of [-5, 5]) onda(c, 'triangle', hz(m), t, t + dur + 2, d + azar(-1, 1)).connect(f);
   f.connect(g).connect(sale);
 };
-/* Cada tema: segundos por paso (corchea), melodía y bajo en 64 pasos. Números MIDI; «.» es silencio. */
-const lee = t => t.trim().split(/\s+/).map(x => x == '.' ? 0 : +x);
-export const TEMAS = {
-  // Menús: alegre y saltarina.
-  casa: { s: .27, v: .15, dur: .7, bajo: .13, mel: lee(`
-    72 . 76 79 . 76 79 .   81 . 79 76 . 72 74 .   77 . 81 84 . 81 77 .   79 . 77 74 . 71 74 .
-    76 . 79 84 . 79 76 .   81 . 84 81 . 79 76 .   77 76 74 . 81 79 77 .   79 . 74 . 72 . . .`), base: lee(`
-    48 . 55 . 52 . 55 .   45 . 52 . 48 . 52 .   41 . 48 . 45 . 48 .   43 . 50 . 47 . 50 .
-    48 . 55 . 52 . 55 .   45 . 52 . 48 . 52 .   41 . 48 . 50 . 45 .   43 . 50 . 48 . 43 .`) },
-  // Preguntas: pocas notas, lentas y muy suaves.
-  juego: { s: .42, v: .075, dur: 2.4, bajo: .05, mel: lee(`
-    . . 76 . . . 79 .   . . 74 . . . . .   . . 72 . . . 76 .   . . 69 . . . . .
-    . . 74 . . . 79 .   . . 76 . . . . .   . . 72 . . . 74 .   . . 67 . . . . .`), base: lee(`
-    60 . . . . . . .   57 . . . . . . .   53 . . . . . . .   57 . . . . . . .
-    55 . . . . . . .   60 . . . . . . .   53 . . . . . . .   55 . . . . . . .`) },
-};
-export const toca = (c, sale, T, i, t) => { const m = T.mel[i % 64], b = T.base[i % 64]; if (m) lamina(c, sale, m, t, T.dur, T.v); if (b) lamina(c, sale, b, t, T.dur * 1.4, T.bajo) };
+const grave = (c, sale, m, t, dur, v) => { const g = c.createGain(); g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(v, t + .12); g.gain.exponentialRampToValueAtTime(.0002, t + dur); onda(c, 'sine', hz(m), t, t + dur + .05).connect(g).connect(sale) };
 
+/* ---- temas ----
+   Cada compás tiene un acorde (bajo y notas). La melodía pasea por la escala con ritmos sencillos
+   y silencios, así que nunca es exactamente la misma vuelta. */
+const ESCALA = [65, 67, 69, 72, 74, 77, 79, 81, 84];
+export const TEMAS = {
+  // Menús: tranquila y luminosa.
+  casa: { s: .43, pad: .034, bajo: .12, v: .15, dur: 3, humedo: .5, acordes: [[41, 57, 60, 64, 67], [38, 57, 60, 64, 65], [46, 58, 62, 65, 69], [48, 55, 60, 62, 67], [41, 57, 60, 64, 67], [45, 55, 60, 64, 67], [46, 58, 62, 65, 69], [48, 58, 60, 65, 67]],
+    ritmos: [[0, 3, 4], [0, 2, 5], [1, 3, 6], [0, 4], [2, 3, 4]], calla: 4 },
+  // Preguntas: solo una melodía muy ligera sobre un fondo casi imperceptible.
+  juego: { s: .56, pad: .017, bajo: 0, v: .085, dur: 3.8, humedo: .65, acordes: [[0, 57, 60, 64, 67], [0, 55, 60, 64, 67], [0, 57, 60, 62, 65], [0, 58, 62, 65, 69]],
+    ritmos: [[0, 4], [2], [0, 5], [3]], calla: 0 },
+};
+let sitio = 4;
+const cerca = (i, acorde) => { const o = ESCALA.map((m, k) => [Math.abs(k - i) + (acorde.some(a => (a - m) % 12 == 0) ? 0 : 1.5), k]); return o.sort((a, b) => a[0] - b[0])[0][1] };
+export const toca = (c, sale, T, n, t) => {
+  const [b, ...ac] = T.acordes[n % T.acordes.length], largo = T.s * 8;
+  colchon(c, sale, ac, t, largo, T.pad); if (b) grave(c, sale, b, t + .02, largo * .95, T.bajo);
+  if (T.calla && n % T.calla == T.calla - 1) return fieltro(c, sale, ac[3] + 12, t + T.s * 2, T.v * .5, T.dur);
+  T.ritmos[Math.random() * T.ritmos.length | 0].forEach((p, i) => {
+    sitio = Math.max(0, Math.min(ESCALA.length - 1, sitio + (Math.random() * 5 | 0) - 2)); if (!i) sitio = cerca(sitio, ac);
+    fieltro(c, sale, ESCALA[sitio], t + p * T.s + azar(0, .025), T.v * azar(.75, 1) * (i ? .85 : 1), T.dur);
+  });
+};
+
+/* ---- mezcla ---- */
 const suenaMusica = () => !ajustes.mudo && ajustes.musica && !document.hidden;
-// Se programa un poco por delante para que el ritmo no dependa de lo ocupado que esté el móvil.
+// Se programa un compás por delante para que el ritmo no dependa de lo ocupado que esté el móvil.
 const avanza = () => {
   if (!ac || ac.state != 'running' || !tema || !suenaMusica()) return;
-  if (cuando < ac.currentTime) cuando = ac.currentTime + .08;
-  while (cuando < ac.currentTime + .5) { toca(ac, mezcla[tema], TEMAS[tema], paso++, cuando); cuando += TEMAS[tema].s }
+  if (cuando < ac.currentTime) cuando = ac.currentTime + .12;
+  while (cuando < ac.currentTime + .6) { toca(ac, mezcla[tema], TEMAS[tema], compas++, cuando); cuando += TEMAS[tema].s * 8 }
 };
-const nivela = () => { if (ac) for (const k in TEMAS) { const g = mezcla[k].gain, a = ac.currentTime; g.cancelScheduledValues(0); g.setValueAtTime(g.value, a); g.linearRampToValueAtTime(k == tema && suenaMusica() ? 1 : 0, a + .5) } };
+const nivela = () => { if (ac) for (const k in TEMAS) { const g = mezcla[k].gain, a = ac.currentTime, v = k == tema && suenaMusica() ? 1 : 0; g.cancelScheduledValues(0); g.setValueAtTime(g.value, a); g.linearRampToValueAtTime(v, a + (v ? 1.2 : .7)) } };
 const cambia = () => { if (!ac) return; if (document.hidden || ajustes.mudo) ac.suspend(); else ac.resume().then(() => { nivela(); avanza() }, () => { }); nivela() };
 export const ajusta = a => { ajustes = { ...ajustes, ...a }; cambia() };
-export const ambiente = k => { if (k == tema) return; tema = k; paso = 0; cuando = 0; nivela(); avanza() };
+export const ambiente = k => { if (k == tema) return; tema = k; compas = 0; cuando = 0; nivela(); avanza() };
 // Los navegadores solo dejan sonar algo después del primer toque.
 const despierta = () => {
   if (ajustes.mudo) return;
-  if (!ac) { try { ac = new (window.AudioContext || window.webkitAudioContext)() } catch { return } for (const k in TEMAS) { mezcla[k] = ac.createGain(); mezcla[k].gain.value = 0; mezcla[k].connect(ac.destination) } setInterval(avanza, 120); return cambia() }
+  if (!ac) {
+    try { ac = new (window.AudioContext || window.webkitAudioContext)() } catch { return }
+    mesa = monta(ac); for (const k in TEMAS) mezcla[k] = pista(mesa, 1, TEMAS[k].humedo, 0); mezcla.fx = pista(mesa, 1, .22, 1);
+    setInterval(avanza, 150); return cambia();
+  }
   if (ac.state != 'running') cambia();
 };
 for (const e of ['touchend', 'click', 'keydown']) addEventListener(e, despierta, true);
 document.addEventListener('visibilitychange', cambia);
-export const estado = () => ({ audio: ac?.state, tema, paso, ...ajustes, niveles: Object.fromEntries(Object.entries(mezcla).map(([k, g]) => [k, +g.gain.value.toFixed(2)])) });
+export const estado = () => ({ audio: ac?.state, tema, compas, ...ajustes, niveles: Object.fromEntries(Object.entries(mezcla).map(([k, g]) => [k, +g.gain.value.toFixed(2)])) });
 
-export const nota = (f, t = 0, dur = .12, tipo = 'triangle', v = .14, sube = 1.12) => {
-  if (ajustes.mudo || !ajustes.efectos || !ac || ac.state != 'running') return;
-  const o = ac.createOscillator(), g = ac.createGain(), a = ac.currentTime + t; o.type = tipo;
-  o.frequency.setValueAtTime(f, a); o.frequency.exponentialRampToValueAtTime(f * sube, a + dur);
-  g.gain.setValueAtTime(.0001, a); g.gain.exponentialRampToValueAtTime(v, a + .008); g.gain.exponentialRampToValueAtTime(.001, a + dur);
-  o.connect(g).connect(ac.destination); o.start(a); o.stop(a + dur + .02);
-};
+/* ---- efectos: toques de marimba blanda, afinados con la música ---- */
+export const nota = (m, t = 0, v = .16, dur = .7) => { if (!ajustes.mudo && ajustes.efectos && ac?.state == 'running') fieltro(ac, mezcla.fx, m, ac.currentTime + t, v, dur) };
+const frase = (l, s, v, d) => l.forEach((m, i) => nota(m, i * s, v, d));
+// Una gota: el tono sube un poco y desaparece.
+const gota = (f, v, dur = .09, sube = 1.5) => { if (ajustes.mudo || !ajustes.efectos || ac?.state != 'running') return; const a = ac.currentTime, g = ac.createGain(), o = onda(ac, 'sine', f, a, a + dur + .03); o.frequency.exponentialRampToValueAtTime(f * sube, a + dur); g.gain.setValueAtTime(0, a); g.gain.linearRampToValueAtTime(v, a + .008); g.gain.exponentialRampToValueAtTime(.0004, a + dur); o.connect(g).connect(mezcla.fx) };
 export const son = {
-  ok: () => [523, 659, 784].forEach((f, i) => nota(f, i * .09, .18)),
-  no: () => [262, 208].forEach((f, i) => nota(f, i * .15, .24, 'sine', .16, .94)),
-  tic: () => nota(900, 0, .05, 'square', .03),
-  plof: () => nota(330, 0, .08, 'sine', .11, 1.5),
-  abre: () => [392, 587].forEach((f, i) => nota(f, i * .08, .14, 'triangle', .1)),
-  fin: () => [523, 659, 784, 1047].forEach((f, i) => nota(f, i * .13, .28)),
-  corona: () => [523, 523, 659, 784, 659, 784, 1047].forEach((f, i) => nota(f, [0, .12, .24, .36, .52, .64, .78][i], i == 6 ? .6 : .16, 'triangle', .15, 1.02)),
+  ok: () => frase([72, 77, 81], .085, .17, 1),
+  no: () => frase([64, 60], .17, .14, .9),
+  tic: () => gota(520, .035, .045, 1.15),
+  plof: () => gota(300, .09),
+  abre: () => frase([69, 76], .1, .11, .8),
+  sabi: () => { gota(620, .07, .11, 1.35); setTimeout(() => gota(760, .06, .13, .8), 130) },
+  fin: () => frase([65, 69, 72, 77], .13, .16, 1.4),
+  corona: () => { frase([65, 69, 72, 77, 81], .12, .16, 1.6); [77, 81, 84].forEach(m => nota(m, .68, .11, 2.4)) },
 };

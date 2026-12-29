@@ -27,9 +27,9 @@ export const tarjeta = (dentro, siempre) => {
     : iOS ? '<p>En Safari, pulsa <b>Compartir</b> y elige <b>Añadir a pantalla de inicio</b>. Después abre Sabihonda desde su icono y entra desde ahí.</p>'
     : '<p>Abre el menú del navegador <b>⋮</b> y elige <b>Instalar aplicación</b> o <b>Añadir a pantalla de inicio</b>.</p>';
   else if (siempre) h += '<p>La app ya está instalada en este dispositivo.</p>';
-  if (dentro) h += avisos.activos ? '<p>Los avisos están activados: sabrás cuándo juega alguien y cómo va el grupo.</p><button type="button" class="masa b sec" data-noavisa>Desactivar avisos</button>'
+  if (dentro) h += avisos.activos ? '<p>Los avisos están activados: sabrás cuándo juega alguien y cómo va el grupo.</p><button type="button" class="b sec" data-noavisa>Desactivar avisos</button>'
     : !avisos.puede ? (iOS && falta ? '<p class="nota">Los avisos se activan cuando la abras desde el icono.</p>' : '<p class="nota">Este navegador no admite avisos.</p>')
     : Notification.permission == 'denied' ? '<p class="nota">Los avisos están bloqueados. Permítelos en los ajustes del navegador o del teléfono.</p>'
-    : '<p>Recibe un aviso con las puntuaciones cuando alguien termine el reto.</p><button type="button" class="masa b sec" data-avisa>Activar avisos</button>';
-  return `<section class="masa carta movil"><h2>${falta ? 'Llévatela en el móvil' : 'Avisos'}</h2>${h}<p class="mal" id="malmovil" role="alert"></p></section>`;
+    : '<p>Recibe un aviso con las puntuaciones cuando alguien termine el reto.</p><button type="button" class="b sec" data-avisa>Activar avisos</button>';
+  return `<section class="carta movil"><h2>${falta ? 'Llévatela en el móvil' : 'Avisos'}</h2>${h}<p class="mal" id="malmovil" role="alert"></p></section>`;
 };
