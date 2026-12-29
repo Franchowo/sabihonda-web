@@ -34,15 +34,18 @@ const montar = (banco, semilla) => {
 
 /* ---- preguntas del día ---- */
 let dia = hoy(), reto = null, reserva = null, banco = 'cargando';
+const aReto = (r, d) => {
+  const qs = r.dia ? montar(r.dia, d) : [];
+  // Sin banco del día se tira de la reserva, igual para todos.
+  return qs.length == NCAT ? qs : r.reserva ? montar(r.reserva, d) : null;
+};
 const traeReto = async () => {
   const d = dia; reto = null; banco = 'cargando';
   try {
     const r = await api.preguntas(d);
     if (d != dia) return;
     reserva = r.reserva || reserva;
-    const qs = r.dia ? montar(r.dia, d) : [];
-    // Sin banco del día se tira de la reserva, igual para todos.
-    reto = qs.length == NCAT ? qs : reserva ? montar(reserva, d) : null; if (!reto) throw 0; banco = 'ok';
+    reto = aReto({ ...r, reserva }, d); if (!reto) throw 0; banco = 'ok';
   } catch { if (d == dia) banco = 'sin' }
   refresca();
 };
@@ -53,7 +56,12 @@ let temps = [], seguro = false;
 const finDe = t => mas(t.inicio, DIAS - 1);
 const enMarcha = (l, d) => l.find(t => d >= t.inicio && d <= finDe(t));
 const temporada = () => enMarcha(temps, dia);
-const pasada = () => temps.filter(t => finDe(t) < dia).at(-1);
+// Un día se puede recuperar hasta el siguiente cambio de las 7:00; queda cerrado antes si ya ha jugado toda la familia.
+const ayer = () => mas(dia, -1);
+const cerrado = k => k < ayer() || (k < dia && Object.keys(pf).every(id => pts[id]?.[k]));
+const pasada = () => temps.filter(t => cerrado(finDe(t))).at(-1);
+const enCierre = () => temps.find(t => finDe(t) == ayer() && !cerrado(finDe(t)));
+const repesca = () => alDia && !miDia(ayer()) && !!enMarcha(temps, ayer());
 const podioDe = t => { const L = tabla(t.inicio, finDe(t)); return L.filter(x => x.p == L[0].p) };
 const nTemp = t => temps.indexOf(t) + 1;
 const nombres = l => new Intl.ListFormat('es').format(l.map(x => x.n));
@@ -82,7 +90,7 @@ const oir = () => {
 };
 const entrarEnCasa = () => {
   const p = S.play, v = location.hash.slice(1);
-  if (p && !p.fin && p.u == yoId && (p.ens || (p.d == dia && !miDia(dia)))) {
+  if (p && !p.fin && p.u == yoId && (p.ens || ((p.d == dia || p.d == ayer()) && !miDia(p.d)))) {
     vista = p.giro ? 'giro' : 'juego'; pinta(1); if (p.giro) girar(); else if (p.dl && quedan() <= 0) responde(null); else if (p.dl) marcha();
   } else {
     // La primera vez que se abre tras acabar una temporada, sale el repaso.
@@ -105,8 +113,8 @@ const subir = async (d, ...v) => {
 };
 
 /* ---- ranking ---- */
-const todos = () => Object.entries(pf).map(([id, p]) => { const d = {}; for (const k in pts[id] || {}) d[k] = pts[id][k][0]; if (id == yoId && miDia(dia)) d[dia] = miDia(dia)[0]; return { id, ...p, d } });
-const coronas = T => { const G = {}, D = {}; for (const t of T) for (const k in t.d) (D[k] ||= []).push([t.id, t.d[k]]); for (const k in D) if (k < dia && D[k].length > 1) { const m = Math.max(...D[k].map(x => x[1])); if (m) D[k].filter(x => x[1] == m).forEach(x => (G[x[0]] ||= []).push(k)) } return G };
+const todos = () => Object.entries(pf).map(([id, p]) => { const d = {}; for (const k in pts[id] || {}) d[k] = pts[id][k][0]; if (id == yoId) for (const k of [dia, ayer()]) if (miDia(k)) d[k] = miDia(k)[0]; return { id, ...p, d } });
+const coronas = T => { const G = {}, D = {}; for (const t of T) for (const k in t.d) (D[k] ||= []).push([t.id, t.d[k]]); for (const k in D) if (cerrado(k) && D[k].length > 1) { const m = Math.max(...D[k].map(x => x[1])); if (m) D[k].filter(x => x[1] == m).forEach(x => (G[x[0]] ||= []).push(k)) } return G };
 const tabla = (de, a) => {
   const T = todos(), G = coronas(T), dentro = k => k >= de && k <= a;
   return T.map(t => { const ks = Object.keys(t.d).filter(dentro); return { ...t, ks: ks.length, p: ks.reduce((s, k) => s + t.d[k], 0), g2: (G[t.id] || []).filter(dentro).length } })
@@ -151,21 +159,21 @@ V.hoy = () => {
   let g, c;
   if (v) {
     const pos = i < 0 ? 1 : puesto(L, i), arriba = pos == 1 && L.length > 1, empate = L.filter(x => x.p == L[i]?.p).length > 1;
-    g = guia(arriba ? 7 : 6, arriba ? (empate ? '¡Empate en cabeza!' : '¡Vas en cabeza!') : 'Reto hecho', `Vuelvo con cinco preguntas nuevas en <b id="falta">${falta()}</b>.`);
+    g = guia(arriba ? 7 : 6, arriba ? (empate ? '¡Empate en cabeza!' : '¡Vas en cabeza!') : 'Reto hecho', `Vuelvo con cinco preguntas nuevas en <b class="falta">${falta()}</b>.`);
     c = `<div class="total"><b>${v[0]}</b>puntos hoy</div><div class="progreso">${[...v[1]].map(x => `<i class="masa ${x == '1' ? 'si' : 'no'}">${x == '1' ? SI : NO}</i>`).join('')}</div>${compartir()}<button class="masa b sec" data-ens>Entrenar con preguntas de reserva</button>`;
   } else if (alDia && !temporada()) {
-    const F = Object.values(pf), u = pasada(), G = u ? podioDe(u) : [], pocos = F.length < 2;
-    g = G.length ? guia(7, `¡${G.length > 1 ? 'Empate' : 'Corona'} para ${esc(nombres(G))}!`, `La temporada ${nTemp(u)} ha terminado con ${G[0].p} puntos en cabeza. ¿Vamos a por otra?`) : guia(1, `¡Hola, ${esc(p.n)}!`, pocos ? 'Esta es la sala de espera. Avisa a la familia para que vaya entrando.' : 'Esta es la sala de espera. Cuando estéis todos, dad la salida.');
+    const F = Object.values(pf), ci = enCierre(), u = ci ? null : pasada(), G = u ? podioDe(u) : [], pocos = F.length < 2;
+    g = ci ? guia(5, `La temporada ${nTemp(ci)} se cierra`, `Quien no jugó el último día aún puede recuperarlo. El repaso sale en <b class="falta">${falta()}</b> o en cuanto juguéis todos.`) : G.length ? guia(7, `¡${G.length > 1 ? 'Empate' : 'Corona'} para ${esc(nombres(G))}!`, `La temporada ${nTemp(u)} ha terminado con ${G[0].p} puntos en cabeza. ¿Vamos a por otra?`) : guia(1, `¡Hola, ${esc(p.n)}!`, pocos ? 'Esta es la sala de espera. Avisa a la familia para que vaya entrando.' : 'Esta es la sala de espera. Cuando estéis todos, dad la salida.');
     c = `${u ? `<button class="masa b" data-repaso="${yoId}">Ver el repaso de la temporada</button>` : ''}<h2>Sala de espera</h2><p>${F.length == 1 ? 'Ha entrado 1 persona' : `Han entrado ${F.length} personas`}.</p><div class="sala">${F.map(x => `<div>${ava(x)}<span>${esc(x.n)}</span></div>`).join('')}</div>
-    ${seguro ? `<p><b>¿Ya estáis todos?</b> La temporada empieza ahora y acaba el ${LARGA(mas(dia, DIAS))} a las ${CAMBIO}:00. El primer día termina en <span id="falta">${falta()}</span>. No se puede parar.</p><button class="masa b gr" data-inicia>Sí, empezar</button><button class="masa b sec" data-espera>Esperar un poco más</button>` : `<button class="masa b gr" data-seguro ${pocos ? 'disabled' : ''}>Iniciar temporada</button><p class="nota">${pocos ? 'El botón se activa cuando hayáis entrado al menos dos.' : `Dura ${DIAS} días. Puede pulsarlo cualquiera, y quien llegue más tarde también podrá unirse.`}</p>`}<p class="mal" id="mal" role="alert"></p><button class="masa b sec" data-ens ${reserva ? '' : 'disabled'}>Entrenar mientras tanto</button>`;
+    ${seguro ? `<p><b>¿Ya estáis todos?</b> La temporada empieza ahora y acaba el ${LARGA(mas(dia, DIAS))} a las ${CAMBIO}:00. El primer día termina en <span class="falta">${falta()}</span>. No se puede parar.</p><button class="masa b gr" data-inicia>Sí, empezar</button><button class="masa b sec" data-espera>Esperar un poco más</button>` : `<button class="masa b gr" data-seguro ${pocos ? 'disabled' : ''}>Iniciar temporada</button><p class="nota">${pocos ? 'El botón se activa cuando hayáis entrado al menos dos.' : `Dura ${DIAS} días. Puede pulsarlo cualquiera, y quien llegue más tarde también podrá unirse.`}</p>`}<p class="mal" id="mal" role="alert"></p><button class="masa b sec" data-ens ${reserva ? '' : 'disabled'}>Entrenar mientras tanto</button>`;
   } else if (banco == 'ok' && alDia) {
     g = guia(1, `¡Hola, ${esc(p.n)}!`, az2(['¿Qué categorías saldrán hoy? Dale a la máquina y lo vemos.', 'Tengo cinco preguntas en el sombrero. Tú pones la suerte.', 'La máquina está cargada. ¿Quién se llevará la corona?']));
-    c = `<div><h2>El reto de hoy</h2><p class="nota">${diaTemp()}</p></div>${maquina()}<button class="masa b gr" data-jugar>¡Girar y jugar!</button><p class="nota" style="text-align:center">5 categorías, 15 segundos por pregunta y un solo intento. Cambia en <b id="falta">${falta()}</b>.</p>`;
+    c = `<div><h2>El reto de hoy</h2><p class="nota">${diaTemp()}</p></div>${maquina()}<button class="masa b gr" data-jugar>¡Girar y jugar!</button><p class="nota" style="text-align:center">5 categorías, 15 segundos por pregunta y un solo intento. Cambia en <b class="falta">${falta()}</b>.</p>`;
   } else if (banco == 'sin') {
     g = guia(4, 'Me he quedado sin red', 'No he podido traer las preguntas de hoy.'); c = `<h2>Vuelve a intentarlo</h2><button class="masa b" data-otra>Reintentar</button><button class="masa b sec" data-ens>Entrenar mientras tanto</button>`;
   } else { g = guia(2, 'Un momento…', 'Estoy metiendo las preguntas de hoy en el sombrero.'); c = '<h2>Preparando el reto</h2>' }
   const d = pts[yoId] || {}, D = v ? { ...d, [dia]: v } : d, n = Object.keys(D).length;
-  return `<div class="portada">${g}</div>${fallo ? error() : ''}<div class="dos"><section class="masa carta">${c}</section>
+  return `<div class="portada">${g}</div>${fallo ? error() : ''}<div class="dos"><div class="pila"><section class="masa carta">${c}</section>${repesca() ? `<section class="masa carta repesca"><h2>Repesca de ayer</h2><p>Se te pasó el reto del ${LARGA(ayer())}. Puedes jugarlo todavía durante <b class="falta">${falta()}</b>, con los mismos puntos.</p><button class="masa b" data-ayer>Jugar el de ayer</button><p class="mal" id="malayer" role="alert"></p></section>` : ''}</div>
   <section class="masa carta"><h2>Así va la familia hoy</h2>${L.length ? `<ol class="lista">${L.slice(0, 8).map((_, k) => filaR(L, k)).join('')}</ol>` : '<p>Nadie ha jugado todavía. La primera plaza está libre.</p>'}
   ${n ? `<div class="datos"><div class="masa"><b>${racha(D)}</b>días de racha</div><div class="masa"><b>${Math.max(...Object.values(D).map(x => x[0]))}</b>mejor día</div><div class="masa"><b>${(coronas(todos())[yoId] || []).length}</b>coronas</div></div>` : ''}</section></div>`;
 };
@@ -200,10 +208,15 @@ V.juego = () => {
   <h2 class="preg">${esc(q.q)}</h2><div class="ops">${q.ops.map((o, k) => `<button class="masa op ${h ? (o == q.ok ? 'si' : k == h.e ? 'no' : 'nada') : ''}" data-op="${k}" ${h ? 'disabled' : ''}><span>${k + 1}</span><span>${esc(o)}</span>${h && o == q.ok ? '<em>Correcta</em>' : h && k == h.e ? '<em>Tu respuesta</em>' : ''}</button>`).join('')}</div>
   ${h ? `<button class="masa b" data-sig>${i < NCAT - 1 ? 'Siguiente categoría' : 'Ver mi resultado'}</button>` : ''}</section></div>`;
 };
-const empezar = ens => {
+const jugarAyer = async b => {
+  const d = ayer(); b.disabled = true; b.textContent = 'Preparando…';
+  try { const qs = aReto(await api.preguntas(d), d); if (!qs) throw 0; if (d == ayer() && repesca()) return empezar(0, d, qs); refresca() }
+  catch { refresca(); const m = $('#malayer'); if (m) m.textContent = 'No he podido traer las preguntas de ayer. Inténtalo otra vez.' }
+};
+const empezar = (ens, d = dia, qs = reto) => {
   if (ens && !reserva) return;
-  if (!ens && (miDia(dia) || !reto || !alDia || !temporada())) return;
-  S.play = { u: yoId, d: dia, ens: !!ens, giro: true, i: 0, dl: null, r: [], qs: ens ? montar(reserva, String(Math.random())) : reto }; guarda(); ir('giro'); girar();
+  if (!ens && (miDia(d) || !qs || !alDia || !enMarcha(temps, d))) return;
+  S.play = { u: yoId, d, ens: !!ens, giro: true, i: 0, dl: null, r: [], qs: ens ? montar(reserva, String(Math.random())) : qs }; guarda(); ir('giro'); girar();
 };
 const abrir = () => { if (P().dl) return; P().dl = Date.now() + SEG * 1000; guarda(); son.abre(); pinta(); marcha() };
 const marcha = () => {
@@ -228,27 +241,27 @@ const siguiente = () => {
   if (p.i < NCAT - 1) { p.i++; guarda(); return pinta(1) }
   const pleno = p.r.every(x => x.ok), tot = p.r.reduce((t, x) => t + x.p, 0) + (pleno ? 100 : 0);
   p.fin = { tot, pleno };
-  if (!p.ens && !miDia(p.d)) { const m = p.r.map(x => +x.ok).join(''); const v = [tot, m, p.qs.map(q => q.c).join(), p.r.map(x => x.p).join()]; S.hecho = { [yoId + '_' + p.d]: v }; guardado = null; subir(p.d, ...v) }
+  if (!p.ens && !miDia(p.d)) { const m = p.r.map(x => +x.ok).join(''); const v = [tot, m, p.qs.map(q => q.c).join(), p.r.map(x => x.p).join()]; S.hecho = Object.fromEntries(Object.entries({ ...S.hecho, [yoId + '_' + p.d]: v }).slice(-6)); if (p.d != dia) tab = 'mes'; guardado = null; subir(p.d, ...v) }
   guarda(); son.fin(); ir('final');
 };
 V.final = () => {
-  const p = P(), { tot, pleno } = p.fin, n = p.r.filter(x => x.ok).length, L = tabla(dia, dia), i = L.findIndex(x => x.id == yoId);
+  const p = P(), { tot, pleno } = p.fin, n = p.r.filter(x => x.ok).length, L = tabla(p.d, p.d), i = L.findIndex(x => x.id == yoId);
   const t = pleno ? ['¡Pleno!', 'Cinco de cinco. Me quito el sombrero.'] : n >= 3 ? ['¡Muy bien!', `${n} aciertos de 5. Eso es tener cabeza.`] : n ? ['Bien jugado', `${n} de 5. Mañana hay revancha.`] : ['Uy, qué día', 'Hoy no ha salido ninguna. Mañana hay cinco nuevas.'];
-  return `<div class="portada">${guia(pleno ? 7 : n >= 3 ? 3 : n ? 1 : 4, t[0], t[1] + (!p.ens && L.length > 1 && i >= 0 ? ` Vas en el puesto <b>${puesto(L, i)}</b> de ${L.length}.` : ''), 1)}</div>
+  return `<div class="portada">${guia(pleno ? 7 : n >= 3 ? 3 : n ? 1 : 4, t[0], t[1] + (!p.ens && L.length > 1 && i >= 0 ? ` ${p.d == dia ? 'Vas' : 'En el reto de ayer vas'} en el puesto <b>${puesto(L, i)}</b> de ${L.length}.` : ''), 1)}</div>
   <div class="dos"><section class="masa carta"><div class="total"><b>${tot}</b>puntos${p.ens ? ' de entrenamiento' : ''}</div>${pleno ? '<p style="text-align:center">Incluye 100 puntos extra por el pleno.</p>' : ''}${p.ens ? '<button class="masa b" data-ens>Entrenar otra vez</button>' : p.d == dia ? compartir() : ''}<button class="masa b sec" data-v="${p.ens ? 'hoy' : 'ranking'}">${p.ens ? 'Volver' : 'Ver el ranking'}</button></section>
   <section class="masa carta"><h2>Tus respuestas</h2><ul class="lista">${p.qs.map((q, k) => `<li class="masa">${icat(q.c)}<span class="n">${esc(q.ok)}<small>${esc(q.q)}</small></span><span class="p" style="color:${p.r[k].ok ? '#3d7d22' : '#c0342d'}">${p.r[k].ok ? '+' + p.r[k].p : 'Fallo'}</span></li>`).join('')}</ul></section></div>`;
 };
 
 V.ranking = () => {
-  const T = temporada() || pasada(), viva = !!temporada(), R = { hoy: ['Hoy', dia, dia], sem: ['Semana', lunes(dia), dia], mes: ['Temporada', T ? T.inicio : '9', T ? finDe(T) : '9'], todo: ['Siempre', '0', dia] };
+  const T = temporada() || enCierre() || pasada(), viva = !!temporada(), R = { hoy: ['Hoy', dia, dia], sem: ['Semana', lunes(dia), dia], mes: ['Temporada', T ? T.inicio : '9', T ? finDe(T) : '9'], todo: ['Siempre', '0', dia] };
   const L = tabla(R[tab][1], R[tab][2]), lid = L[0];
   const u = pasada(), G = u ? podioDe(u) : [], qd = viva ? nDia(finDe(T)) - nDia(dia) : 0;
   const podio = L.length > 1 ? `<div class="podio">${[1, 0, 2].map(k => { const t = L[k]; return t ? `<div>${ava(t, k ? '' : 'g')}<div class="masa esc" style="--c:${['#ffc52e', '#d9d3e6', '#f0a56b'][k]};--s:${['#d18f0c', '#a79dbb', '#b9713a'][k]};min-height:${[122, 92, 74][k]}px">${puesto(L, k)}.º<small>${esc(t.n)}</small>${t.p}</div></div>` : '<div></div>' }).join('')}</div>` : '';
   const txt = !L.length ? 'Aquí aparecerá quien juegue. ¡Estrena el podio!' : L.length == 1 ? 'De momento hay una sola lechuza en la rama. Falta la familia.' : lid.id == yoId ? 'Mandas tú. No te duermas en la rama.' : `Manda ${esc(lid.n)}${L.some(x => x.id == yoId) ? `. Te faltan ${lid.p - L.find(x => x.id == yoId).p} puntos para alcanzar la cabeza.` : '.'}`;
   return `<div class="portada">${guia(L.length > 1 && lid.id == yoId ? 7 : 0, 'Ranking familiar', txt)}</div><div class="dos"><section class="masa carta"><div class="tabs">${Object.entries(R).map(([k, r]) => `<button class="masa" data-tab="${k}" aria-pressed="${k == tab}">${r[0]}</button>`).join('')}</div>
-  ${tab == 'mes' ? `<p class="nota">${viva ? `${diaTemp()}.${qd ? ` ${qd == 1 ? 'Queda 1 día' : `Quedan ${qd} días`} para coronar a quien gane.` : ''}`.replace('!.', '!') : T ? `La temporada ${nTemp(T)} acabó el ${LARGA(finDe(T))}. Podéis empezar otra desde Hoy.` : 'La temporada aún no ha empezado. Se inicia desde Hoy, cuando estéis todos.'}</p>` : ''}${podio}<ol class="lista">${L.map((_, i) => filaR(L, i)).join('') || '<li class="masa">Sin partidas todavía</li>'}</ol></section>
+  ${tab == 'mes' ? `<p class="nota">${viva ? `${diaTemp()}.${qd ? ` ${qd == 1 ? 'Queda 1 día' : `Quedan ${qd} días`} para coronar a quien gane.` : ''}`.replace('!.', '!') : T && T == enCierre() ? `La temporada ${nTemp(T)} se cierra en ${falta()}. Hasta entonces se puede recuperar el último día.` : T ? `La temporada ${nTemp(T)} acabó el ${LARGA(finDe(T))}. Podéis empezar otra desde Hoy.` : 'La temporada aún no ha empezado. Se inicia desde Hoy, cuando estéis todos.'}</p>` : ''}${podio}<ol class="lista">${L.map((_, i) => filaR(L, i)).join('') || '<li class="masa">Sin partidas todavía</li>'}</ol></section>
   <div style="display:grid;gap:18px">${G.length ? `<section class="masa carta" style="--c:#ffe08a;--s:#d9a52c">${G.map(x => `<div class="fila">${ava(x, 'campeon')}<div style="flex:1"><h3 style="font-size:22px">${esc(x.n)}</h3><p>${G.length > 1 ? 'Empató en cabeza de' : 'Ganó'} la temporada ${nTemp(u)} con ${x.p} puntos.</p></div></div>`).join('')}<button class="masa b sec" data-repaso="${yoId}">Ver el repaso</button></section>` : ''}
-  <section class="masa carta"><h2>Sala de coronas</h2><p>Una por cada día ganado, desde el principio.</p><ul class="lista">${todos().map(t => ({ ...t, k: (coronas(todos())[t.id] || []).length })).sort((a, b) => b.k - a.k).map(t => `<li class="masa${t.id == yoId ? ' yo' : ''}">${ava(t)}<span class="n">${esc(t.n)}</span><span class="p">${t.k}</span></li>`).join('')}</ul></section></div></div>`;
+  <section class="masa carta"><h2>Sala de coronas</h2><p>Una por cada día ganado. Se entregan cuando habéis jugado todos o al acabar la repesca.</p><ul class="lista">${todos().map(t => ({ ...t, k: (coronas(todos())[t.id] || []).length })).sort((a, b) => b.k - a.k).map(t => `<li class="masa${t.id == yoId ? ' yo' : ''}">${ava(t)}<span class="n">${esc(t.n)}</span><span class="p">${t.k}</span></li>`).join('')}</ul></section></div></div>`;
 };
 
 /* ---- repaso de fin de temporada ---- */
@@ -295,7 +308,7 @@ V.repaso = () => {
 };
 
 V.reglas = () => `<div class="portada">${guia(1, 'Yo te lo explico', 'Es fácil: cinco preguntas al día, las mismas para toda la familia.')}</div><div class="dos">
-<section class="masa carta"><h2>El reto diario</h2><ol class="pasos"><li>La máquina saca cinco categorías de quince posibles, con una pregunta nueva en cada una. Se recarga cada día a las ${CAMBIO}:00, así que la madrugada cuenta para el día anterior.</li><li>Tienes 15 segundos y tres opciones. Solo una es correcta.</li><li>Hay un intento al día. Si cierras el juego con una pregunta abierta, el reloj sigue corriendo.</li></ol>
+<section class="masa carta"><h2>El reto diario</h2><ol class="pasos"><li>La máquina saca cinco categorías de quince posibles, con una pregunta nueva en cada una. Se recarga cada día a las ${CAMBIO}:00, así que la madrugada cuenta para el día anterior.</li><li>Tienes 15 segundos y tres opciones. Solo una es correcta.</li><li>¿Se te ha pasado un día? Puedes jugarlo al día siguiente, hasta las ${CAMBIO}:00. Más atrás ya no.</li><li>Hay un intento por reto. Si cierras el juego con una pregunta abierta, el reloj sigue corriendo.</li></ol>
 <h2>La familia</h2><p>Cada persona entra desde su dispositivo con su email y su contraseña. La contraseña familiar solo se pide una vez en cada dispositivo.</p><p>Pulsa tu animal, arriba a la derecha, para cambiarle el sombrero, las gafas o lo que lleve al cuello.</p></section>
 <section class="masa carta"><h2>Los puntos</h2><ul class="lista"><li class="masa"><span class="n">Acierto</span><span class="p">100</span></li><li class="masa"><span class="n">Rapidez<small>Baja cada segundo que tardas</small></span><span class="p">hasta 80</span></li><li class="masa"><span class="n">Pleno<small>Las cinco correctas</small></span><span class="p">100</span></li><li class="masa yo"><span class="n">Máximo en un día</span><span class="p">1000</span></li></ul>
 <h2>Las coronas</h2><p>Quien suma más en el día gana una corona, si han jugado al menos dos. </p><h2>La temporada</h2><p>Cuando estéis todos dentro, cualquiera pulsa «Iniciar temporada». Dura 21 días y la gana quien suma más puntos. Al acabar, cada persona recibe su repaso y podéis empezar otra.</p></section></div>`;
@@ -347,6 +360,7 @@ document.addEventListener('click', async e => {
   if ('seguro' in d) { seguro = true; return pinta() }
   if ('espera' in d) { seguro = false; return pinta() }
   if ('inicia' in d) { b.disabled = true; b.textContent = 'Empezando…'; const h = dia; try { await api.iniciar(h, l => !enMarcha(l, h)); seguro = false; son.fin(); refresca() } catch (x) { b.disabled = false; b.textContent = 'Sí, empezar'; di(MAL[x?.code] || 'No he podido empezar la temporada. Inténtalo otra vez.') } return }
+  if ('ayer' in d) return jugarAyer(b);
   if ('jugar' in d) return empezar(); if ('ens' in d) return empezar(1);
   if ('empieza' in d) { P().giro = false; guarda(); return ir('juego') }
   if ('abrir' in d) return abrir(); if (d.op) return responde(+d.op); if ('sig' in d) return siguiente();
@@ -365,7 +379,7 @@ document.addEventListener('submit', async e => {
 });
 document.addEventListener('keydown', e => { if (vista == 'juego' && /^[123]$/.test(e.key) && P()?.dl) responde(e.key - 1) });
 addEventListener('hashchange', () => { const v = location.hash.slice(1); if (CASA.includes(vista) && CASA.includes(v) && v != vista) ir(v) });
-setInterval(() => { const f = $('#falta'); if (f) f.textContent = falta(); if (hoy() != dia) { dia = hoy(); if (api && yoId) traeReto(); refresca() } }, 5000);
+setInterval(() => { document.querySelectorAll('.falta').forEach(f => f.textContent = falta()); if (hoy() != dia) { dia = hoy(); if (api && yoId) traeReto(); refresca() } }, 5000);
 
 pinta();
 try { api = await conectar(); api.alCambiar(alUsuario) } catch (x) { fallo = MAL.red; vista = x?.code == 'sinllave' ? 'sinconf' : 'nored'; pinta() }
