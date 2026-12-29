@@ -1,6 +1,6 @@
 // Cuentas, perfiles, puntos y preguntas, guardados en el repositorio privado de GitHub.
 // En local, «?demo» usa un almacén simulado en este navegador con la misma lógica de cuentas.
-import { REPO } from './config.js';
+import { REPO } from './config.js?v=2';
 import { b64, deB64, clave, descifrar, huella } from './cripto.js';
 export const DEMO = /^(localhost|127\.0\.0\.1)$/.test(location.hostname) && location.search.includes('demo');
 const API = 'https://api.github.com', espera = t => new Promise(r => setTimeout(r, t)), falla = c => { throw { code: c } };
@@ -25,8 +25,8 @@ const github = () => {
       if (contrasena) await recuerda(k); return true;
     },
     // Todas las fichas en una sola petición; cada una con su versión (oid).
-    fichas: async () => { const r = await lee(`object(expression:"${REPO.rama}:jugadores"){... on Tree{entries{name object{... on Blob{oid text}}}}}`), F = {}; for (const e of r.object?.entries || []) if (/^[a-f0-9]{20}\.json$/.test(e.name)) try { F[e.name.slice(0, 20)] = { oid: e.object.oid, x: JSON.parse(e.object.text) } } catch { } return F },
-    guarda: (id, x, oid) => pide(`/repos/${REPO.dueno}/${REPO.nombre}/contents/jugadores/${id}.json`, { method: 'PUT', body: JSON.stringify({ message: 'Ficha de juego', branch: REPO.rama, content: b64(new TextEncoder().encode(JSON.stringify(x))), ...(oid && { sha: oid }) }) }),
+    todo: async () => { const r = await lee(`object(expression:"${REPO.rama}:jugadores"){... on Tree{entries{name object{... on Blob{oid text}}}}} temp:object(expression:"${REPO.rama}:temporadas.json"){... on Blob{oid text}}`), F = {}; for (const e of r.object?.entries || []) if (/^[a-f0-9]{20}\.json$/.test(e.name)) try { F[e.name.slice(0, 20)] = { oid: e.object.oid, x: JSON.parse(e.object.text) } } catch { } return { F, T: r.temp ? { oid: r.temp.oid, x: JSON.parse(r.temp.text) } : null } },
+    guarda: (ruta, x, oid, nota = 'Ficha de juego') => pide(`/repos/${REPO.dueno}/${REPO.nombre}/contents/${ruta}`, { method: 'PUT', body: JSON.stringify({ message: nota, branch: REPO.rama, content: b64(new TextEncoder().encode(JSON.stringify(x))), ...(oid && { sha: oid }) }) }),
     preguntas: async d => { const b = a => `object(expression:"${REPO.rama}:preguntas/${a}.json"){... on Blob{text}}`, r = await lee(`dia:${b(d)} reserva:${b('reserva')}`), j = t => { try { return JSON.parse(t.text).cats } catch { return null } }; return { dia: j(r.dia), reserva: j(r.reserva) } },
   };
 };
@@ -34,7 +34,7 @@ const simulado = () => {
   const L = () => JSON.parse(localStorage.demo || '{}');
   return {
     abrir: async c => { if (c) { if (c !== 'familia-demo') return false; localStorage.demoLlave = 1 } return !!localStorage.demoLlave },
-    fichas: async () => L(),
+    todo: async () => { const { 'temporadas.json': T = null, ...l } = L(), F = {}; for (const k in l) F[k.slice(10, -5)] = l[k]; return { F, T } },
     guarda: async (id, x, oid) => { const l = L(); if ((l[id]?.oid || undefined) !== oid) falla('choque'); l[id] = { oid: String(Math.random()), x }; localStorage.demo = JSON.stringify(l) },
     preguntas: async () => { const c = {}; for (const k of ['historia', 'cocina', 'matematicas', 'noticias', 'cultura', 'lengua', 'cine']) c[k] = ['A', 'B'].map(l => `Pregunta de ejemplo ${l} de ${k}|Correcta|Incorrecta 1|Incorrecta 2`); return { dia: c, reserva: c } },
   };
@@ -43,11 +43,13 @@ const simulado = () => {
 export const conectar = async () => {
   const A = DEMO ? simulado() : github();
   let cb, mal, mio = null, ult = '', aviso = null;
+  const fichas = async () => (await A.todo()).F;
   const idDe = async e => Array.from(deB64(await huella(e.toLowerCase(), 'sabihonda/email', 100000)).slice(0, 10), x => x.toString(16).padStart(2, '0')).join('');
   const sesion = s => { if (s) localStorage.sabiSesion = JSON.stringify(s); else delete localStorage.sabiSesion; aviso(s) };
   // Relee la ficha, aplica el cambio y reintenta si otra persona ha guardado a la vez.
-  const cambia = async (id, f) => { for (let i = 0; ; i++) { const F = await A.fichas(), x = f(F[id]?.x); if (!x) return; try { await A.guarda(id, x, F[id]?.oid); return mira() } catch (e) { if (e.code != 'choque' || i > 5) throw e; await espera(300 + Math.random() * 900 * (i + 1)) } } };
-  const mira = async () => { if (!cb) return; try { const F = await A.fichas(), t = JSON.stringify(F); if (t == ult || !cb) return; ult = t; const ps = [], xs = []; for (const id in F) { const x = F[id].x; if (!x.n) continue; ps.push({ ...x, id }); for (const d in x.d || {}) xs.push({ u: id, d, p: x.d[d]?.[0], m: x.d[d]?.[1] }) } cb(ps, xs, true) } catch (e) { if (!ult) mal?.(e) } };
+  const reintenta = async (ruta, saca, f, nota) => { for (let i = 0; ; i++) { const v = saca(await A.todo()), x = f(v?.x); if (!x) return mira(); try { await A.guarda(ruta, x, v?.oid, nota); return mira() } catch (e) { if (e.code != 'choque' || i > 5) throw e; await espera(300 + Math.random() * 900 * (i + 1)) } } };
+  const cambia = (id, f) => reintenta(`jugadores/${id}.json`, t => t.F[id], f);
+  const mira = async () => { if (!cb) return; try { const { F, T } = await A.todo(), t = JSON.stringify([F, T]); if (t == ult || !cb) return; ult = t; const ps = [], xs = []; for (const id in F) { const x = F[id].x; if (!x.n) continue; ps.push({ ...x, id }); for (const d in x.d || {}) xs.push({ u: id, d, v: x.d[d] || [] }) } cb(ps, xs, true, T?.x?.lista || []) } catch (e) { if (!ult) mal?.(e) } };
   setInterval(() => document.hidden || mira(), 45000); document.addEventListener('visibilitychange', () => document.hidden || mira());
   const api = {
     abierta: await A.abrir().catch(e => { if (e.code == 'sinllave') throw e; return false }),
@@ -57,13 +59,18 @@ export const conectar = async () => {
       const id = await idDe(email), sal = crypto.getRandomValues(new Uint8Array(16)), ver = await huella(pass, sal);
       await cambia(id, x => { if (x?.ver) falla('existe'); return { d: {}, ...x, sal: b64(sal), ver } }); sesion({ id, email });
     },
-    entrar: async (email, pass) => { const id = await idDe(email), x = (await A.fichas())[id]?.x; if (!x?.ver || await huella(pass, deB64(x.sal)) !== x.ver) falla('nocoincide'); sesion({ id, email }) },
+    entrar: async (email, pass) => { const id = await idDe(email), x = (await fichas())[id]?.x; if (!x?.ver || await huella(pass, deB64(x.sal)) !== x.ver) falla('nocoincide'); sesion({ id, email }) },
     salir: () => sesion(null),
-    miembro: async id => !!(await A.fichas())[id],
+    miembro: async id => !!(await fichas())[id],
     oir: (f, m) => { cb = f; mal = m; ult = ''; mira(); return () => { cb = null } },
     perfil: (id, p) => cambia(id, x => x && { ...x, ...p }),
+    // Dispositivos que reciben avisos (como mucho cinco por persona).
+    avisos: (id, h, sub) => cambia(id, x => { if (!x || (!sub && !x.av?.[h])) return; const { [h]: _, ...av } = x.av || {}; if (sub) av[h] = sub; return { ...x, av: Object.fromEntries(Object.entries(av).slice(-5)) } }),
     // El primer resultado del día es el que vale.
-    puntos: ({ u, d, p, m }) => cambia(u, x => !x || x.d?.[d] ? null : { ...x, d: { ...x.d, [d]: [p, m] } }),
+    // Cada día guarda: total, aciertos (11010), categorías y puntos de cada pregunta.
+    puntos: ({ u, d, v }) => cambia(u, x => !x || x.d?.[d] ? null : { ...x, d: { ...x.d, [d]: v } }),
+    // Solo se abre una temporada si no hay otra en marcha; si dos personas pulsan a la vez, vale la primera.
+    iniciar: (inicio, libre) => reintenta('temporadas.json', t => t.T, x => { const l = x?.lista || []; return libre(l) ? { lista: [...l, { inicio }] } : null }, 'Empieza una temporada'),
     preguntas: d => A.preguntas(d),
   };
   return api;

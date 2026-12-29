@@ -4,8 +4,9 @@
 <meta name="description" content="El reto diario de cultura para la familia.">
 <meta name="robots" content="noindex">
 <link rel="manifest" href="manifest.webmanifest">
-<link rel="icon" href="icono.png">
-<link rel="apple-touch-icon" href="icono.png">
+<link rel="icon" href="icono-192.png">
+<link rel="apple-touch-icon" href="icono-180.png">
+<meta name="apple-mobile-web-app-title" content="Sabihonda">
 <meta name="theme-color" content="#2fadc6">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <link href="https://fonts.googleapis.com/css2?family=Nunito:wght@600;800;900&family=Titan+One&display=swap" rel="stylesheet">
@@ -57,6 +58,12 @@ button{cursor:pointer}
 .tira{will-change:transform}.tira .cat{width:100%}.cat.vacia{background:none}
 .hueco p{text-align:center;font:900 13px/1.1 Nunito,sans-serif;min-height:2.3em;padding-top:7px;margin:0 -4px;opacity:0;color:#3a1220}
 .hueco.ya p{opacity:1}.hueco.ya .visor{animation:entra .35s}.hueco.ya .visor::after{opacity:.35}
+.sala{display:grid;grid-template-columns:repeat(auto-fill,minmax(76px,1fr));gap:12px;text-align:center;font-size:14px;font-weight:900;line-height:1.15}.sala .av{margin-bottom:5px}.sala span{overflow-wrap:anywhere}
+.movil{max-width:560px;width:100%;margin:18px auto 0}
+.chip{all:unset;cursor:pointer;border-radius:18px;padding:6px;display:grid;box-sizing:border-box}.chip[aria-pressed=true]{background:#ffe08a}.chip:focus-visible{outline:3px solid var(--uva)}
+.destaca{padding:12px 14px;border-radius:22px;flex-wrap:nowrap}.destaca.si{--c:#d3efb4;--s:#8fbf62}.destaca.no{--c:#ffd0c4;--s:#dc917f}.destaca .cat{width:70px;flex:none}.destaca h3,.destaca p{margin:0}.destaca h3{font-size:21px}.destaca .nota{color:var(--ink)}
+.barras{list-style:none;margin:0;padding:0;display:grid;gap:10px}.barras li{display:flex;gap:10px;align-items:center}.barras .cat{width:42px;flex:none}.barras div{flex:1;display:grid;grid-template-columns:1fr auto;gap:3px 8px;line-height:1.2}.barras small{font-size:13px;color:var(--suave)}.barras i{grid-column:1/-1;height:12px;border-radius:9px;background:#e9d3ae;overflow:hidden}.barras u{display:block;height:100%;border-radius:9px;background:#5cad45}
+.total .av{width:92px;margin:0 auto 6px;display:block}
 /* perfil y entrada */
 .espejo{justify-items:stretch}.av.xxl{width:min(230px,70%);margin:auto;border-radius:24%}
 .ops-av{display:grid;grid-template-columns:repeat(auto-fill,minmax(88px,1fr));gap:10px}
@@ -135,5 +142,5 @@ ol.pasos{margin:0;padding-left:1.3em;display:grid;gap:9px}
 <main id="app"></main>
 </div>
 <nav class="masa" aria-label="Secciones"><button data-v="hoy">Hoy</button><button data-v="ranking">Ranking</button><button data-v="reglas">Cómo se juega</button></nav>
-<script type="module" src="app.js"></script>
+<script type="module" src="app.js?v=2"></script>
 </body></html>
