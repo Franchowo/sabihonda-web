@@ -2,17 +2,15 @@
 import { conectar, DEMO } from './datos.js?v=2';
 import { tarjeta, instalar, activar, apagar, repasa, alCambiarMovil } from './movil.js?v=2';
 import { nota, son, ambiente, ajusta } from './sonido.js?v=3';
+import { clave, jornada as hoy, proxima, CAMBIO } from './jornada.js?v=1';
 const SEG = 15, NCAT = 5, CATS = { historia: 'Historia', geografia: 'Geografía', ciencia: 'Ciencia', naturaleza: 'Naturaleza', cine: 'Cine y series', musica: 'Música', arte: 'Arte', literatura: 'Literatura', deportes: 'Deportes', cocina: 'Cocina', lengua: 'Lengua', inventos: 'Inventos', matematicas: 'Matemáticas', noticias: 'Noticias', cultura: 'Cultura' };
 const CK = Object.keys(CATS), $ = s => document.querySelector(s), app = $('#app');
 const esc = t => String(t ?? '').replace(/[&<>"']/g, c => '&#' + c.charCodeAt(0) + ';');
 const az = a => a[Math.floor(Math.random() * a.length)];
 
-/* ---- fechas (siempre en hora local) ---- */
-const f2 = n => String(n).padStart(2, '0');
-const clave = d => d.getFullYear() + '-' + f2(d.getMonth() + 1) + '-' + f2(d.getDate());
+/* ---- fechas (hora local; el día de juego está en jornada.js) ---- */
 const aFecha = k => { const [a, m, d] = k.split('-').map(Number); return new Date(a, m - 1, d, 12); };
 const mas = (k, n) => { const d = aFecha(k); d.setDate(d.getDate() + n); return clave(d); };
-const hoy = () => clave(new Date());
 const nDia = k => Math.round(Date.UTC(...k.split('-').map((x, i) => i == 1 ? x - 1 : +x)) / 864e5);
 const deN = n => new Date(n * 864e5).toISOString().slice(0, 10);
 const LARGA = k => aFecha(k).toLocaleDateString('es', { day: 'numeric', month: 'long' });
@@ -128,7 +126,7 @@ const acc = i => `url(accesorios.webp) ${i % 6 * 20}% ${Math.floor(i / 6) * 50}%
 const ava = (p, k = '') => `<span class="av ${k}" role="img" aria-label="${ANIMAL[p.a]}" style="background:${[p.s && acc(p.s - 1), p.g && acc(p.g + 7), p.c && acc(p.c + 12), `url(animales.webp) ${p.a % 4 * 33.3333}% ${p.a > 3 ? 100 : 0}%/400% 200%`].filter(Boolean).join(',')} ${FONDO[p.f]}"></span>`;
 const guia = (pose, tit, txt, bote) => `<div class="guia">${sabi(pose, bote)}<div class="masa globo" aria-live="polite">${tit ? `<h2>${tit}</h2>` : ''}<p>${txt}</p></div></div>`;
 const SI = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 13l5 5L19 7"/></svg>', NO = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>';
-const falta = () => { const a = new Date, b = new Date(a.getFullYear(), a.getMonth(), a.getDate() + 1), m = Math.ceil((b - a) / 6e4); return m >= 60 ? `${Math.floor(m / 60)} h ${m % 60} min` : `${m} min` };
+const falta = () => { const a = new Date, m = Math.ceil((proxima(a) - a) / 6e4); return m >= 60 ? `${Math.floor(m / 60)} h ${m % 60} min` : `${m} min` };
 const filaR = (L, i) => { const t = L[i]; return `<li class="masa${t.id == yoId ? ' yo' : ''}"><span class="k">${puesto(L, i)}</span>${ava(t)}<span class="n">${esc(t.n)}<small>${[t.ks > 1 && t.ks + ' días', t.g2 && (t.g2 == 1 ? '1 corona' : t.g2 + ' coronas')].filter(Boolean).join(' · ')}</small></span><span class="p">${t.p}</span></li>` };
 const diaTemp = () => { const t = temporada(), n = nDia(dia) - nDia(t.inicio) + 1; return `Temporada ${nTemp(t)}, día ${n} de ${DIAS}` + (n == DIAS ? '. ¡Hoy se decide!' : '') };
 const az2 = a => a[nDia(dia) % a.length];
@@ -159,7 +157,7 @@ V.hoy = () => {
     const F = Object.values(pf), u = pasada(), G = u ? podioDe(u) : [], pocos = F.length < 2;
     g = G.length ? guia(7, `¡${G.length > 1 ? 'Empate' : 'Corona'} para ${esc(nombres(G))}!`, `La temporada ${nTemp(u)} ha terminado con ${G[0].p} puntos en cabeza. ¿Vamos a por otra?`) : guia(1, `¡Hola, ${esc(p.n)}!`, pocos ? 'Esta es la sala de espera. Avisa a la familia para que vaya entrando.' : 'Esta es la sala de espera. Cuando estéis todos, dad la salida.');
     c = `${u ? `<button class="masa b" data-repaso="${yoId}">Ver el repaso de la temporada</button>` : ''}<h2>Sala de espera</h2><p>${F.length == 1 ? 'Ha entrado 1 persona' : `Han entrado ${F.length} personas`}.</p><div class="sala">${F.map(x => `<div>${ava(x)}<span>${esc(x.n)}</span></div>`).join('')}</div>
-    ${seguro ? `<p><b>¿Ya estáis todos?</b> La temporada empieza hoy y acaba el ${LARGA(mas(dia, DIAS - 1))}. No se puede parar.</p><button class="masa b gr" data-inicia>Sí, empezar</button><button class="masa b sec" data-espera>Esperar un poco más</button>` : `<button class="masa b gr" data-seguro ${pocos ? 'disabled' : ''}>Iniciar temporada</button><p class="nota">${pocos ? 'El botón se activa cuando hayáis entrado al menos dos.' : `Dura ${DIAS} días. Puede pulsarlo cualquiera, y quien llegue más tarde también podrá unirse.`}</p>`}<p class="mal" id="mal" role="alert"></p><button class="masa b sec" data-ens ${reserva ? '' : 'disabled'}>Entrenar mientras tanto</button>`;
+    ${seguro ? `<p><b>¿Ya estáis todos?</b> La temporada empieza ahora y acaba el ${LARGA(mas(dia, DIAS))} a las ${CAMBIO}:00. El primer día termina en <span id="falta">${falta()}</span>. No se puede parar.</p><button class="masa b gr" data-inicia>Sí, empezar</button><button class="masa b sec" data-espera>Esperar un poco más</button>` : `<button class="masa b gr" data-seguro ${pocos ? 'disabled' : ''}>Iniciar temporada</button><p class="nota">${pocos ? 'El botón se activa cuando hayáis entrado al menos dos.' : `Dura ${DIAS} días. Puede pulsarlo cualquiera, y quien llegue más tarde también podrá unirse.`}</p>`}<p class="mal" id="mal" role="alert"></p><button class="masa b sec" data-ens ${reserva ? '' : 'disabled'}>Entrenar mientras tanto</button>`;
   } else if (banco == 'ok' && alDia) {
     g = guia(1, `¡Hola, ${esc(p.n)}!`, az2(['¿Qué categorías saldrán hoy? Dale a la máquina y lo vemos.', 'Tengo cinco preguntas en el sombrero. Tú pones la suerte.', 'La máquina está cargada. ¿Quién se llevará la corona?']));
     c = `<div><h2>El reto de hoy</h2><p class="nota">${diaTemp()}</p></div>${maquina()}<button class="masa b gr" data-jugar>¡Girar y jugar!</button><p class="nota" style="text-align:center">5 categorías, 15 segundos por pregunta y un solo intento. Cambia en <b id="falta">${falta()}</b>.</p>`;
@@ -297,7 +295,7 @@ V.repaso = () => {
 };
 
 V.reglas = () => `<div class="portada">${guia(1, 'Yo te lo explico', 'Es fácil: cinco preguntas al día, las mismas para toda la familia.')}</div><div class="dos">
-<section class="masa carta"><h2>El reto diario</h2><ol class="pasos"><li>La máquina saca cinco categorías de quince posibles, con una pregunta nueva en cada una. A medianoche se recarga.</li><li>Tienes 15 segundos y tres opciones. Solo una es correcta.</li><li>Hay un intento al día. Si cierras el juego con una pregunta abierta, el reloj sigue corriendo.</li></ol>
+<section class="masa carta"><h2>El reto diario</h2><ol class="pasos"><li>La máquina saca cinco categorías de quince posibles, con una pregunta nueva en cada una. Se recarga cada día a las ${CAMBIO}:00, así que la madrugada cuenta para el día anterior.</li><li>Tienes 15 segundos y tres opciones. Solo una es correcta.</li><li>Hay un intento al día. Si cierras el juego con una pregunta abierta, el reloj sigue corriendo.</li></ol>
 <h2>La familia</h2><p>Cada persona entra desde su dispositivo con su email y su contraseña. La contraseña familiar solo se pide una vez en cada dispositivo.</p><p>Pulsa tu animal, arriba a la derecha, para cambiarle el sombrero, las gafas o lo que lleve al cuello.</p></section>
 <section class="masa carta"><h2>Los puntos</h2><ul class="lista"><li class="masa"><span class="n">Acierto</span><span class="p">100</span></li><li class="masa"><span class="n">Rapidez<small>Baja cada segundo que tardas</small></span><span class="p">hasta 80</span></li><li class="masa"><span class="n">Pleno<small>Las cinco correctas</small></span><span class="p">100</span></li><li class="masa yo"><span class="n">Máximo en un día</span><span class="p">1000</span></li></ul>
 <h2>Las coronas</h2><p>Quien suma más en el día gana una corona, si han jugado al menos dos. </p><h2>La temporada</h2><p>Cuando estéis todos dentro, cualquiera pulsa «Iniciar temporada». Dura 21 días y la gana quien suma más puntos. Al acabar, cada persona recibe su repaso y podéis empezar otra.</p></section></div>`;
