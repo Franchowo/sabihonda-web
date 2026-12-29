@@ -1,6 +1,7 @@
 // Sabihonda: reto diario familiar. Las cuentas y los puntos están en datos.js; todo vive en un repositorio privado de GitHub.
 import { conectar, DEMO } from './datos.js?v=2';
 import { tarjeta, instalar, activar, apagar, repasa, alCambiarMovil } from './movil.js?v=2';
+import { nota, son, ambiente, ajusta } from './sonido.js?v=3';
 const SEG = 15, NCAT = 5, CATS = { historia: 'Historia', geografia: 'Geografía', ciencia: 'Ciencia', naturaleza: 'Naturaleza', cine: 'Cine y series', musica: 'Música', arte: 'Arte', literatura: 'Literatura', deportes: 'Deportes', cocina: 'Cocina', lengua: 'Lengua', inventos: 'Inventos', matematicas: 'Matemáticas', noticias: 'Noticias', cultura: 'Cultura' };
 const CK = Object.keys(CATS), $ = s => document.querySelector(s), app = $('#app');
 const esc = t => String(t ?? '').replace(/[&<>"']/g, c => '&#' + c.charCodeAt(0) + ';');
@@ -19,6 +20,8 @@ const LARGA = k => aFecha(k).toLocaleDateString('es', { day: 'numeric', month: '
 /* ---- memoria de este dispositivo ---- */
 let S = { play: null, hecho: {}, mudo: false };
 try { S = { ...S, ...JSON.parse(localStorage.sabihonda2 || '{}') } } catch { }
+const sonido = () => ajusta({ mudo: S.mudo, musica: !S.sinMusica, efectos: !S.sinEfectos });
+sonido();
 const guarda = () => { try { localStorage.sabihonda2 = JSON.stringify(S) } catch { } };
 const num = (x, a, b) => Math.min(b, Math.max(a, Math.round(+x) || 0));
 
@@ -115,11 +118,6 @@ const racha = d => { let k = d[dia] ? dia : mas(dia, -1), n = 0; while (d[k]) { 
 const lunes = k => mas(k, -((aFecha(k).getDay() + 6) % 7));
 const puesto = (L, i) => L.findIndex(x => x.p == L[i].p) + 1;
 
-/* ---- sonido ---- */
-let ac;
-const nota = (f, t = 0, dur = .12, tipo = 'triangle', v = .14) => { if (S.mudo) return; try { ac ||= new AudioContext; ac.resume?.(); const o = ac.createOscillator(), g = ac.createGain(), a = ac.currentTime + t; o.type = tipo; o.frequency.setValueAtTime(f, a); o.frequency.exponentialRampToValueAtTime(f * 1.12, a + dur); g.gain.setValueAtTime(v, a); g.gain.exponentialRampToValueAtTime(.001, a + dur); o.connect(g).connect(ac.destination); o.start(a); o.stop(a + dur) } catch { } };
-const son = { ok: () => [523, 659, 784].forEach((f, i) => nota(f, i * .09, .16)), no: () => [240, 180].forEach((f, i) => nota(f, i * .14, .22, 'sine', .2)), tic: () => nota(900, 0, .05, 'square', .04), fin: () => [523, 659, 784, 1047].forEach((f, i) => nota(f, i * .13, .25)) };
-
 /* ---- piezas de pantalla ---- */
 const sabi = (p, bote) => `<div class="sabi${bote ? ' bote' : ''}" role="img" aria-label="Sabi, la lechuza con sombrero" style="background-position:${p % 4 * 33.3333}% ${p > 3 ? 100 : 0}%"></div>`;
 const icat = c => { const i = CK.indexOf(c); return `<span class="cat" style="background-position:${i % 5 * 25}% ${Math.floor(i / 5) * 50}%"></span>` };
@@ -209,7 +207,7 @@ const empezar = ens => {
   if (!ens && (miDia(dia) || !reto || !alDia || !temporada())) return;
   S.play = { u: yoId, d: dia, ens: !!ens, giro: true, i: 0, dl: null, r: [], qs: ens ? montar(reserva, String(Math.random())) : reto }; guarda(); ir('giro'); girar();
 };
-const abrir = () => { if (P().dl) return; P().dl = Date.now() + SEG * 1000; guarda(); pinta(); marcha() };
+const abrir = () => { if (P().dl) return; P().dl = Date.now() + SEG * 1000; guarda(); son.abre(); pinta(); marcha() };
 const marcha = () => {
   clearInterval(reloj); let ult = Math.ceil(quedan());
   reloj = setInterval(() => {
@@ -218,7 +216,6 @@ const marcha = () => {
     if (!n) return responde(null);
     const s = $('#seg'); if (!s) return; s.textContent = n;
     document.querySelectorAll('.bolas i').forEach((b, k) => b.classList.toggle('f', k >= n));
-    if (n <= 5) son.tic();
     if (n == 5) { $('.reloj').classList.add('prisa'); $('#guia').innerHTML = guia(5, '¡Deprisa!', 'Quedan cinco segundos.', 1) }
   }, 100);
 };
@@ -258,7 +255,7 @@ V.ranking = () => {
 
 /* ---- repaso de fin de temporada ---- */
 let deQuien = null;
-const verRepaso = id => { const t = pasada(); if (!t) return ir('hoy'); deQuien = id; if (id == yoId) { S.visto = t.inicio; guarda() } ir('repaso') };
+const verRepaso = id => { const t = pasada(); if (!t) return ir('hoy'); deQuien = id; if (id == yoId) { if (S.visto != t.inicio) { const r = repasoDe(id, t); r && (r.pos == 1 && r.L.length > 1 ? son.corona : son.fin)() } S.visto = t.inicio; guarda() } ir('repaso') };
 const repasoDe = (id, t) => {
   const dias = Object.entries(pts[id] || {}).filter(([k]) => k >= t.inicio && k <= finDe(t)).sort(([a], [b]) => a < b ? -1 : 1);
   if (!dias.length) return null;
@@ -306,9 +303,10 @@ V.reglas = () => `<div class="portada">${guia(1, 'Yo te lo explico', 'Es fácil:
 <h2>Las coronas</h2><p>Quien suma más en el día gana una corona, si han jugado al menos dos. </p><h2>La temporada</h2><p>Cuando estéis todos dentro, cualquiera pulsa «Iniciar temporada». Dura 21 días y la gana quien suma más puntos. Al acabar, cada persona recibe su repaso y podéis empezar otra.</p></section></div>`;
 
 const hoyBase = V.hoy; V.hoy = () => hoyBase() + tarjeta(true);
-const reglasBase = V.reglas; V.reglas = () => reglasBase() + tarjeta(true, true);
+const reglasBase = V.reglas; V.reglas = () => reglasBase() + `<section class="masa carta movil"><h2>Sonido</h2><p>En los menús suena música alegre. Mientras respondes, solo una melodía suave.</p><div class="tabs dos2">${[['sinMusica', 'Música'], ['sinEfectos', 'Efectos']].map(([k, t]) => `<button class="masa" data-sonido="${k}" aria-pressed="${!S.mudo && !S[k]}">${t}: ${!S.mudo && !S[k] ? 'sí' : 'no'}</button>`).join('')}</div></section>` + tarjeta(true, true);
 /* ---- pintar y navegar ---- */
 const pinta = sube => {
+  ambiente(vista == 'juego' ? 'juego' : 'casa'); // Mientras se responde, solo la melodía suave.
   const cas = CASA.includes(vista) || vista == 'final' || vista == 'repaso';
   app.innerHTML = V[vista]();
   $('#marco').classList.toggle('jugando', !cas);
@@ -327,7 +325,9 @@ const di = t => { fallo = t; const m = $('#mal'); if (m) m.textContent = t };
 
 document.addEventListener('click', async e => {
   const b = e.target.closest('button'); if (!b) return; const d = b.dataset;
-  if (b.id == 'son') { S.mudo = !S.mudo; guarda(); b.innerHTML = b.innerHTML.replace(/<path d="M17[^>]*>(<\/path>)?/, `<path d="${S.mudo ? 'M17 9l5 6M22 9l-5 6' : 'M17 9q2 3 0 6M20 6q4 6 0 12'}"/>`); b.setAttribute('aria-label', S.mudo ? 'Activar sonido' : 'Quitar sonido'); return }
+  if (!d.op && !('abrir' in d) && b.id != 'son') son.plof();
+  if (d.sonido) { const k = d.sonido; if (S.mudo) { S.mudo = false; S[k] = false } else S[k] = !S[k]; guarda(); sonido(); pinta(); return $(`[data-sonido=${k}]`).focus({ preventScroll: true }) }
+  if (b.id == 'son') { S.mudo = !S.mudo; guarda(); sonido(); if (vista == 'reglas') pinta(); b.innerHTML = b.innerHTML.replace(/<path d="M17[^>]*>(<\/path>)?/, `<path d="${S.mudo ? 'M17 9l5 6M22 9l-5 6' : 'M17 9q2 3 0 6M20 6q4 6 0 12'}"/>`); b.setAttribute('aria-label', S.mudo ? 'Activar sonido' : 'Quitar sonido'); return }
   if (b.id == 'yo') { ficha = { ...yo() }; parte = 's'; fallo = ''; return ir('perfil') }
   if (d.parte) { parte = d.parte; ficha.n = $('#nombre').value; return pinta() }
   if (d.pon) { ficha[parte] = +d.pon; ficha.n = $('#nombre').value; const y = scrollY; pinta(); scrollTo(0, y); return $(`[data-pon="${d.pon}"]`).focus({ preventScroll: true }) }
