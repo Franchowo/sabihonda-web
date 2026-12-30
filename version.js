@@ -1,6 +1,7 @@
 // Control de versiones. Con cada actualización: subir VERSION y añadir arriba lo nuevo.
-export const VERSION = '1.3.1';
+export const VERSION = '1.3.2';
 export const CAMBIOS = [
+  ['1.3.2', '30 de diciembre de 2026', ['La corona del día se entrega en cuanto habéis jugado todos.']],
   ['1.3.1', '30 de diciembre de 2026', ['Respuestas más separadas, para no pulsar la que no es.', 'Avisos de puntos más cortos: solo quien acaba de jugar.']],
   ['1.3', '30 de diciembre de 2026', ['La pregunta sale primero en grande: 5 segundos para leerla.', 'Después caen las tres respuestas y tienes 10 segundos, con un reloj mucho más claro.', 'Sonidos nuevos para el acierto y el fallo, y tu animal lo celebra o se lleva un chasco.', 'Reacciones con emojis en el chat.', 'Cuando has jugado, ves qué ha acertado y fallado cada persona.', 'Pantalla de categorías para comparar a la familia tema a tema. Está en Ranking.']],
   ['1.2.3', '30 de diciembre de 2026', ['La máquina espera en blanco cada día y gira cuando la pulsas.', 'Puedes ver las categorías y volver a los menús hasta que abras la primera pregunta.', 'Ranking más sencillo: hoy, temporada y siempre.']],

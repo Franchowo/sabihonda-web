@@ -2,7 +2,7 @@
 import { conectar, DEMO } from './datos.js?v=7';
 import { tarjeta, instalar, activar, apagar, repasa, alCambiarMovil, limpiaChat } from './movil.js?v=5';
 import { nota, son, ambiente, ajusta, intenta } from './sonido.js?v=7';
-import { VERSION, CAMBIOS } from './version.js?v=1.3.1';
+import { VERSION, CAMBIOS } from './version.js?v=1.3.2';
 import { clave, jornada as hoy, proxima, CAMBIO } from './jornada.js?v=1';
 const SEG = 10, NCAT = 5, CATS = { historia: 'Historia', geografia: 'Geografía', ciencia: 'Ciencia', naturaleza: 'Naturaleza', cine: 'Cine y series', musica: 'Música', arte: 'Arte', literatura: 'Literatura', deportes: 'Deportes', cocina: 'Cocina', lengua: 'Lengua', inventos: 'Inventos', matematicas: 'Matemáticas', noticias: 'Noticias', cultura: 'Cultura' };
 const CK = Object.keys(CATS), $ = s => document.querySelector(s), app = $('#app');
@@ -59,6 +59,8 @@ const temporada = () => enMarcha(temps, dia), diaDe = (t, d) => nDia(d) - nDia(t
 // Un día se puede recuperar hasta el siguiente cambio de las 7:00; queda cerrado antes si ya ha jugado toda la familia.
 const ayer = () => mas(dia, -1);
 const cerrado = k => k < ayer() || (k < dia && Object.keys(pf).every(id => pts[id]?.[k]));
+// La corona del día se da en cuanto ha jugado toda la familia, sin esperar a las 7:00.
+const coronado = k => cerrado(k) || (k == dia && Object.keys(pf).every(id => id == yoId ? miDia(k) : pts[id]?.[k]));
 const pasada = () => temps.filter(t => cerrado(finDe(t))).at(-1);
 const enCierre = () => temps.find(t => finDe(t) == ayer() && !cerrado(finDe(t)));
 const repesca = () => alDia && !miDia(ayer()) && !!enMarcha(temps, ayer());
@@ -127,7 +129,7 @@ const subir = async (d, ...v) => {
 
 /* ---- ranking ---- */
 const todos = () => Object.entries(pf).map(([id, p]) => { const d = {}; for (const k in pts[id] || {}) d[k] = pts[id][k][0]; if (id == yoId) for (const k of [dia, ayer()]) if (miDia(k)) d[k] = miDia(k)[0]; return { id, ...p, d } });
-const coronas = T => { const G = {}, D = {}; for (const t of T) for (const k in t.d) (D[k] ||= []).push([t.id, t.d[k]]); for (const k in D) if (cerrado(k) && D[k].length > 1) { const m = Math.max(...D[k].map(x => x[1])); if (m) D[k].filter(x => x[1] == m).forEach(x => (G[x[0]] ||= []).push(k)) } return G };
+const coronas = T => { const G = {}, D = {}; for (const t of T) for (const k in t.d) (D[k] ||= []).push([t.id, t.d[k]]); for (const k in D) if (coronado(k) && D[k].length > 1) { const m = Math.max(...D[k].map(x => x[1])); if (m) D[k].filter(x => x[1] == m).forEach(x => (G[x[0]] ||= []).push(k)) } return G };
 const tabla = (de, a) => {
   const T = todos(), G = coronas(T), dentro = k => k >= de && k <= a;
   return T.map(t => { const ks = Object.keys(t.d).filter(dentro); return { ...t, ks: ks.length, p: ks.reduce((s, k) => s + t.d[k], 0), g2: (G[t.id] || []).filter(dentro).length } })
@@ -212,7 +214,8 @@ V.hoy = () => {
   let g, c;
   if (v) {
     const pos = i < 0 ? 1 : puesto(L, i), arriba = pos == 1 && L.length > 1, empate = L.filter(x => x.p == L[i]?.p).length > 1;
-    g = guia(arriba ? 7 : 6, arriba ? (empate ? '¡Empate en cabeza!' : '¡Vas en cabeza!') : 'Reto hecho', `Vuelvo con cinco preguntas nuevas en <b class="falta">${falta()}</b>.`);
+    const dada = coronado(dia) && L.length > 1 && L[0].p > 0, R = L.filter(x => x.p == L[0]?.p);
+    g = guia(arriba ? 7 : 6, dada ? (arriba ? (empate ? '¡Corona compartida!' : '¡La corona es tuya!') : `Corona para ${esc(nombres(R))}`) : arriba ? (empate ? '¡Empate en cabeza!' : '¡Vas en cabeza!') : 'Reto hecho', `${dada ? `Ya habéis jugado todos. Puntuación ganadora: <b>${L[0].p}</b>. ` : ''}Vuelvo con cinco preguntas nuevas en <b class="falta">${falta()}</b>.`);
     c = `<div class="total">${ava(p, arriba ? 'salta' : '')}<b>${v[0]}</b>puntos hoy</div>${marcas(v)}${sinGuardar()}`;
   } else if (alDia && !temporada()) {
     const F = Object.entries(pf).map(([id, x]) => ({ id, ...x })), ci = enCierre(), u = ci ? null : pasada(), G = u ? podioDe(u) : [], pocos = F.length < 2;
@@ -483,7 +486,7 @@ ${duda('d10', '¿Qué se gana al final?', 'Quien gana la temporada recibe un tro
 ${duda('d2', '¿A qué hora cambia el reto?', `Cada día a las ${CAMBIO}:00. Si juegas de madrugada, cuenta para el día anterior.`)}
 ${duda('d3', '¿Y si se me pasa un día?', `Puedes jugarlo al día siguiente, hasta las ${CAMBIO}:00. Más atrás ya no.`)}
 ${duda('d4', '¿Puedo repetir o salir a mitad?', 'Hay un solo intento por reto. Puedes ver las categorías y volver a los menús, pero al abrir la primera pregunta hay que terminarlo. Si cierras el juego con una pregunta abierta, el reloj sigue corriendo.')}
-${duda('d5', '¿Cuándo se dan las coronas?', 'Cuando habéis jugado todos o al acabar el plazo para recuperar el día. Tienen que haber jugado al menos dos personas.')}
+${duda('d5', '¿Cuándo se dan las coronas?', 'En cuanto habéis jugado todos. Si falta alguien, al acabar el plazo para recuperar el día. Tienen que haber jugado al menos dos personas.')}
 ${duda('d6', '¿Cómo empieza la temporada?', `Cuando estéis todos dentro, cualquiera pulsa «Iniciar temporada». Dura ${DIAS} días. Al acabar, cada persona recibe su repaso y podéis empezar otra.`)}
 ${duda('d7', '¿Cómo cambio mi animal?', 'Pulsa tu animal, arriba a la derecha, y después «Cambiar mi look». Cada animal es de una sola persona.')}
 ${duda('d8', '¿Cómo entro en otro dispositivo?', 'Con la contraseña familiar y después con tu email y tu contraseña. La familiar solo se pide una vez en cada dispositivo.')}</div></section></div>`;
