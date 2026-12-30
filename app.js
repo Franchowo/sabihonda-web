@@ -2,7 +2,7 @@
 import { conectar, DEMO } from './datos.js?v=6';
 import { tarjeta, instalar, activar, apagar, repasa, alCambiarMovil, limpiaChat } from './movil.js?v=5';
 import { nota, son, ambiente, ajusta, intenta } from './sonido.js?v=6';
-import { VERSION, CAMBIOS } from './version.js?v=1.2.2';
+import { VERSION, CAMBIOS } from './version.js?v=1.2.3';
 import { clave, jornada as hoy, proxima, CAMBIO } from './jornada.js?v=1';
 const SEG = 15, NCAT = 5, CATS = { historia: 'Historia', geografia: 'Geografía', ciencia: 'Ciencia', naturaleza: 'Naturaleza', cine: 'Cine y series', musica: 'Música', arte: 'Arte', literatura: 'Literatura', deportes: 'Deportes', cocina: 'Cocina', lengua: 'Lengua', inventos: 'Inventos', matematicas: 'Matemáticas', noticias: 'Noticias', cultura: 'Cultura' };
 const CK = Object.keys(CATS), $ = s => document.querySelector(s), app = $('#app');
@@ -103,8 +103,8 @@ const oir = () => {
   }, () => { fallo = 'No puedo leer los datos de la familia. Revisa la conexión y vuelve a entrar.'; refresca() });
 };
 const entrarEnCasa = () => {
-  const p = S.play, v = location.hash.slice(1);
-  if (enCurso() && !p.ens) { ir('hoy'); sigue() }
+  const v = location.hash.slice(1);
+  if (enCurso()) { ir('hoy'); sigue() }
   else {
     // La primera vez que se abre tras acabar una temporada, sale el repaso.
     const t = pasada(); if (t && S.visto != t.inicio && repasoDe(yoId, t)) { ir('hoy'); return verRepaso(yoId) }
@@ -134,7 +134,6 @@ const tabla = (de, a) => {
     .filter(t => t.ks).sort((x, y) => y.p - x.p || y.g2 - x.g2 || x.n.localeCompare(y.n));
 };
 const racha = d => { let k = d[dia] ? dia : mas(dia, -1), n = 0; while (d[k]) { n++; k = mas(k, -1) } return n };
-const lunes = k => mas(k, -((aFecha(k).getDay() + 6) % 7));
 const puesto = (L, i) => L.findIndex(x => x.p == L[i].p) + 1;
 
 /* ---- piezas de pantalla ---- */
@@ -162,7 +161,7 @@ const nDiaTemp = () => nDia(dia) - nDia(temporada().inicio) + 1;
 const diaTemp = () => { const t = temporada(), n = nDia(dia) - nDia(t.inicio) + 1; return `Temporada ${nTemp(t)}, día ${n} de ${DIAS}` + (n == DIAS ? '. ¡Hoy se decide!' : '') };
 const az2 = a => a[nDia(dia) % a.length];
 
-let vista = 'espera', dato = null, periodo = 'mes', girando = false, presentando = true, tab = 'mes', ficha = null, parte = 'a', modo = 'nueva', aviso = '', reloj = null, relojes = [];
+let vista = 'espera', dato = null, periodo = 'mes', girando = false, tab = 'mes', ficha = null, parte = 'a', modo = 'nueva', aviso = '', reloj = null, relojes = [];
 const V = {}, CASA = ['hoy', 'ranking', 'chat', 'reglas'], CONSULTA = [...CASA, 'final', 'repaso', 'persona', 'dias', 'dia'];
 const error = () => `<p class="mal" id="mal" role="alert">${esc(fallo)}</p>`;
 
@@ -198,8 +197,10 @@ const etiquetas = (k, v) => {
   const l = items(v).map((x, i) => ({ ...x, i, q: qs.find(q => q.c == x.c) })).filter(x => x.q); if (!l.length) return '';
   return `<section class="carta"><div><h2>Para saber más</h2><p class="nota">Toca una etiqueta y descubre el porqué de cada respuesta.</p></div><div class="etis">${l.map(x => `<details class="eti ${x.ok ? 'si' : 'no'}" id="eti${x.i}"><summary>${icat(x.c)}<span>${CATS[x.c]}</span>${x.ok ? SI : NO}</summary><div><p><b>${esc(x.q.q)}</b></p><p class="res">${esc(x.q.ok)}</p>${x.q.x ? `<p>${esc(x.q.x)}</p>` : ''}</div></details>`).join('')}</div></section>`;
 };
-const enCurso = () => { const p = P(); return p && !p.fin && p.u == yoId && (p.d == dia || p.d == ayer()) && !miDia(p.d) ? p : null };
-const claveGiro = () => yoId + dia;
+// El reto empieza al abrir la primera pregunta. Hasta entonces se puede salir y no queda nada a medias.
+const iniciado = () => !!(P()?.dl || P()?.r.length);
+const enCurso = () => { const p = P(); return p && !p.fin && iniciado() && p.u == yoId && (p.d == dia || p.d == ayer()) && !miDia(p.d) ? p : null };
+const claveGiro = () => yoId + dia + 'g';
 V.hoy = () => {
   const p = yo(), v = miDia(dia), L = tabla(dia, dia), i = L.findIndex(x => x.id == yoId);
   let g, c;
@@ -213,9 +214,9 @@ V.hoy = () => {
     c = `${u ? `<button class="masa b" data-repaso="${yoId}">Ver el repaso de la temporada</button>` : ''}<h2>Sala de espera</h2><p>${F.length == 1 ? 'Ha entrado 1 persona' : `Han entrado ${F.length} personas`}.</p><div class="sala">${F.map(x => quien(x, '', 'alto')).join('')}</div>
     ${seguro ? `<p><b>¿Ya estáis todos?</b> La temporada empieza ahora y acaba el ${LARGA(mas(dia, DIAS))} a las ${CAMBIO}:00. El primer día termina en <span class="falta">${falta()}</span>. No se puede parar.</p><button class="masa b gr" data-inicia>Sí, empezar</button><button class="b sec" data-espera>Esperar un poco más</button>` : `<button class="masa b gr" data-seguro ${pocos ? 'disabled' : ''}>Iniciar temporada</button><p class="nota">${pocos ? 'El botón se activa cuando hayáis entrado al menos dos.' : `Dura ${DIAS} días. Puede pulsarlo cualquiera, y quien llegue más tarde también podrá unirse.`}</p>`}<p class="mal" id="mal" role="alert"></p>`;
   } else if (banco == 'ok' && alDia) {
-    const M = maligs(dia), soy = M.includes(yoId), ya = S.giro == claveGiro(), en = enCurso()?.d == dia;
-    g = !ya ? guia(5, '¡Que gire!', 'A ver qué categorías nos tocan hoy…') : soy ? guia(5, '¡Hoy eres Maligochi!', `Tienes una pregunta extra para remontar: ${BONUS} puntos si aciertas.`) : guia(1, `¡Hola, ${esc(p.n)}!`, az2(['Estas son las categorías de hoy, las mismas para toda la familia.', 'Ya han salido las cinco. ¿Se te da bien alguna?', 'La máquina ha hablado. ¿Quién se llevará la corona?']));
-    c = `<div class="tit"><h2>El reto de hoy</h2><span class="pas falta">${falta()}</span></div>${maquina(qsDe(dia), ya)}<button class="masa b gr" ${en ? 'data-sigue' : 'data-jugar'} ${ya ? '' : 'disabled'}>${!ya ? 'Girando…' : en ? 'Seguir jugando' : '¡A jugar!'}</button><p class="nota centro">${NCAT + soy} preguntas, 15 segundos cada una.</p>${ya && !en ? '<button class="enlace centro" data-regira>Ver girar la máquina otra vez</button>' : ''}`;
+    const M = maligs(dia), soy = M.includes(yoId), en = enCurso()?.d == dia, ya = en || S.giro == claveGiro();
+    g = !ya ? guia(5, `¡Hola, ${esc(p.n)}!`, 'Pulsa la máquina y descubre las cinco categorías de hoy.') : soy ? guia(5, '¡Hoy eres Maligochi!', `Tienes una pregunta extra para remontar: ${BONUS} puntos si aciertas.`) : guia(1, `¡Hola, ${esc(p.n)}!`, az2(['Estas son las categorías de hoy, las mismas para toda la familia.', 'Ya han salido las cinco. ¿Se te da bien alguna?', 'La máquina ha hablado. ¿Quién se llevará la corona?']));
+    c = `<div class="tit"><h2>El reto de hoy</h2><span class="pas falta">${falta()}</span></div>${maquina(qsDe(dia), ya)}<button class="masa b gr" ${!ya ? 'data-lanza' : en ? 'data-sigue' : 'data-jugar'}>${!ya ? '¡Girar!' : en ? 'Seguir jugando' : '¡A jugar!'}</button><p class="nota centro">${NCAT + soy} preguntas, 15 segundos cada una.</p>${ya && !en ? '<button class="enlace centro" data-regira>Ver girar la máquina otra vez</button>' : ''}`;
   } else if (banco == 'sin') {
     g = guia(4, 'Me he quedado sin red', 'No he podido traer las preguntas de hoy.'); c = `<h2>Vuelve a intentarlo</h2><button class="masa b" data-otra>Reintentar</button>`;
   } else { g = guia(2, 'Un momento…', 'Estoy metiendo las preguntas de hoy en el sombrero.'); c = '<h2>Preparando el reto</h2>' }
@@ -228,18 +229,24 @@ const mensaje = () => { const v = miDia(dia); return `🦉 Sabihonda · ${aFecha
 const compartir = () => `${guardado === false && !pts[yoId]?.[dia] ? '<p class="mal">No he podido guardar tu puntuación. <button class="enlace" data-reguarda>Reintentar</button></p>' : ''}<button class="masa b" data-copia>${aviso || 'Picar a la familia'}</button><textarea id="msj" readonly aria-label="Mensaje para el grupo" ${aviso == 'Cópialo de aquí abajo' ? '' : 'hidden'}>${esc(mensaje())}</textarea>`;
 
 /* ---- la tragaperras ---- */
-V.giro = () => `<div class="juego"><div id="guia">${guia(5, '¡Que gire!', 'A ver qué categorías nos tocan…', 1)}</div><section class="carta">${maquina(P().qs)}<button class="masa b gr" data-empieza disabled>Girando…</button></section></div>`;
+V.giro = () => `<div class="juego"><div id="guia">${guia(5, 'El reto de ayer', 'Pulsa la máquina y descubre las cinco categorías.', 1)}</div><section class="carta">${maquina(P().qs)}<button class="masa b gr" data-lanza>¡Girar!</button><button class="enlace centro" data-atras>Volver</button></section></div>`;
 const para = () => { relojes.forEach(clearTimeout); relojes = []; girando = false };
 const girar = fin => {
   para(); girando = true; const v0 = vista;
   const T = (f, t) => relojes.push(setTimeout(() => vista == v0 && girando && f(), t));
-  const hs = [...document.querySelectorAll('.hueco')], q = quieto(), dur = i => q ? 0 : 1500 + i * 650, ini = 700, ult = dur(hs.length - 1);
-  T(() => hs.forEach((h, i) => { const t = h.querySelector('.tira'), n = t.children.length; t.style.transition = `transform ${dur(i)}ms cubic-bezier(.2,.55,.25,1.02)`; t.style.transform = `translateY(${-(n - 1) / n * 100}%)` }), ini);
-  for (let t = 0; !q && t < ult - 300; t += 110) T(son.tic, ini + t);
+  const hs = [...document.querySelectorAll('.hueco')], dur = i => 1500 + i * 650, ini = 700, ult = dur(hs.length - 1);
+  T(() => hs.forEach((h, i) => { const t = h.querySelector('.tira'), n = t.children.length; t.style.setProperty('transition', `transform ${dur(i)}ms cubic-bezier(.2,.55,.25,1.02)`, 'important'); t.style.transform = `translateY(${-(n - 1) / n * 100}%)` }), ini);
+  for (let t = 0; t < ult - 300; t += 110) T(son.tic, ini + t);
   hs.forEach((h, i) => T(() => { h.classList.add('ya'); nota([65, 69, 72, 77, 81, 84][i], 0, .15) }, ini + dur(i)));
   T(() => { girando = false; son.ok(); fin() }, ini + ult + 450);
 };
-const listoGiro = () => { $('#guia').innerHTML = guia(3, '¡Ya están!', 'Cinco categorías, cinco preguntas. Piensa rápido.', 1); const b = $('[data-empieza]'); b.disabled = false; b.textContent = 'Empezar'; b.focus({ preventScroll: true }) };
+const listoGiro = () => { $('#guia').innerHTML = guia(3, '¡Ya están!', 'Cinco categorías, cinco preguntas. Piensa rápido.', 1); P().giro = false; guarda(); const b = $('[data-lanza]'); delete b.dataset.lanza; b.dataset.empieza = ''; b.disabled = false; b.textContent = '¡A jugar!'; b.focus({ preventScroll: true }) };
+// La máquina espera en blanco hasta que alguien la pulsa.
+const lanza = () => {
+  const b = $('[data-lanza]'); if (!b || girando) return; b.disabled = true; b.textContent = 'Girando…'; $('.maquina').removeAttribute('data-gira');
+  $(vista == 'giro' ? '#guia' : '.portada').innerHTML = guia(5, '¡Que gire!', 'A ver qué categorías nos tocan…', vista == 'giro');
+  girar(vista == 'giro' ? listoGiro : () => { S.giro = claveGiro(); guarda(); pinta(); $('.sabi')?.classList.add('bote') });
+};
 /* ---- partida ---- */
 const P = () => S.play;
 const progreso = () => { const u = P().r[P().i]; return `<div class="marcha">${ava(yo(), u ? (u.ok ? 'salta' : 'niega') : '')}<div class="progreso" role="img" aria-label="Pregunta ${P().i + 1} de ${P().qs.length}">${P().qs.map((_, k) => { const r = P().r[k]; return `<i class="${r ? (r.ok ? 'si' : 'no') : k == P().i ? 'ya' : ''}${k == NCAT ? ' bo' : ''}">${r ? (r.ok ? SI : NO) : ''}</i>` }).join('')}</div></div>` };
@@ -247,7 +254,7 @@ const quedan = () => Math.max(0, (P().dl - Date.now()) / 1000);
 V.juego = () => {
   const { i, qs, r, dl } = P(), q = qs[i], h = r[i], N = qs.length, bo = i == NCAT;
   if (!dl && !h) return `<div class="juego">${progreso()}${guia(i >= NCAT - 1 ? 5 : i ? 0 : 1, '', ['Primera categoría. El reloj no corre hasta que abras la pregunta.', 'Vamos con la segunda. Respira hondo.', 'Mitad del camino. ¿Cómo va ese pico?', 'Cuarta. Ya casi estamos.', N > NCAT ? 'La última de las normales. Luego viene tu bonus.' : '¡La última! Aquí se deciden las coronas.', `Pregunta de bonus: ${BONUS} puntos si aciertas. Aquí la rapidez no cuenta.`][i], 1)}
-  <section class="carta catg${bo ? ' bono1' : ''}">${bo ? ico(15) : ''}${icat(q.c)}<p class="nota">${bo ? 'BONUS de Maligochi' : `Categoría ${i + 1} de ${N}`}</p><h2>${CATS[q.c]}</h2><button class="masa b gr" data-abrir>Ver la pregunta</button></section></div>`;
+  <section class="carta catg${bo ? ' bono1' : ''}">${bo ? ico(15) : ''}${icat(q.c)}<p class="nota">${bo ? 'BONUS de Maligochi' : `Categoría ${i + 1} de ${N}`}</p><h2>${CATS[q.c]}</h2><button class="masa b gr" data-abrir>Ver la pregunta</button>${iniciado() ? '' : '<button class="enlace centro" data-atras>Volver al inicio</button><p class="nota">Cuando abras la primera pregunta, tendrás que terminar el reto.</p>'}</section></div>`;
   const s = h ? h.s : quedan(), n = Math.ceil(s);
   const g = !h ? guia(2, '', az2(['Tú puedes. Lee con calma.', 'Confía en tu instinto.', 'Piensa… y pico fuera.'])) : h.ok ? guia(3, az(['¡Correcto!', '¡Eso es!', '¡Bravo!']), bo ? `Sumas <b>${h.p} puntos</b> de bonus.` : `Sumas <b>${h.p} puntos</b>: 100 por acertar y ${h.p - 100} por rapidez.`, 1)
     : guia(4, h.e == null ? '¡Se acabó el tiempo!' : 'Casi…', `La respuesta era <b>${esc(q.ok)}</b>.`);
@@ -265,9 +272,9 @@ const jugarAyer = async b => {
 const empezar = (d = dia) => {
   if (enCurso()) return sigue();
   const qs = qsDe(d); if (miDia(d) || !qs.length || !alDia || !enMarcha(temps, d)) return;
-  S.play = { u: yoId, d, giro: d != dia, i: 0, dl: null, r: [], qs }; guarda(); sigue();
+  S.play = { u: yoId, d, giro: d != dia, i: 0, dl: null, r: [], qs }; guarda(); ir(S.play.giro ? 'giro' : 'juego');
 };
-const sigue = () => { const p = enCurso(); if (!p) return ir('hoy'); if (p.giro) { ir('giro'); return girar(listoGiro) } ir('juego'); if (p.dl && quedan() <= 0) responde(null); else if (p.dl) marcha() };
+const sigue = () => { const p = enCurso(); if (!p) return ir('hoy'); ir('juego'); if (p.dl && quedan() <= 0) responde(null); else if (p.dl) marcha() };
 const abrir = () => { if (P().dl) return; P().dl = Date.now() + SEG * 1000; guarda(); son.abre(); pinta(1); marcha() };
 const marcha = () => {
   clearInterval(reloj); let ult = Math.ceil(quedan());
@@ -313,12 +320,12 @@ V.final = () => {
   <div class="pila">${v ? resumen(p.d, v) + etiquetas(p.d, v) : ''}</div></div>`;
 };
 V.ranking = () => {
-  const T = temporada() || enCierre() || pasada(), viva = !!temporada(), R = { hoy: ['Hoy', dia, dia], sem: ['Semana', lunes(dia), dia], mes: ['Temporada', T ? T.inicio : '9', T ? finDe(T) : '9'], todo: ['Siempre', '0', dia] };
+  const T = temporada() || enCierre() || pasada(), viva = !!temporada(), R = { hoy: ['Hoy', dia, dia], mes: ['Temporada', T ? T.inicio : '9', T ? finDe(T) : '9'], todo: ['Siempre', '0', dia] };
   const L = tabla(R[tab][1], R[tab][2]), lid = L[0];
   const u = pasada(), G = u ? podioDe(u) : [], qd = viva ? nDia(finDe(T)) - nDia(dia) : 0;
   const podio = L.length > 1 ? `<div class="podio">${[1, 0, 2].map(k => { const t = L[k]; return t ? `<div><button type="button" class="quien solo" data-persona="${t.id}" aria-label="Perfil de ${esc(t.n)}">${ava(t, k ? '' : 'g salta')}</button><div class="masa esc" style="--i:${2 - k};--c:${['#ffc52e', '#d9d3e6', '#f0a56b'][k]};--s:${['#d18f0c', '#a79dbb', '#b9713a'][k]};min-height:${[122, 92, 74][k]}px">${puesto(L, k)}.º<small>${esc(t.n)}</small>${t.p}</div></div>` : '<div></div>' }).join('')}</div>` : '';
   const txt = !L.length ? 'Aquí aparecerá quien juegue. ¡Estrena el podio!' : L.length == 1 ? 'De momento hay una sola lechuza en la rama. Falta la familia.' : lid.id == yoId ? 'Mandas tú. No te duermas en la rama.' : `Manda ${esc(lid.n)}${L.some(x => x.id == yoId) ? `. Te faltan ${lid.p - L.find(x => x.id == yoId).p} puntos para alcanzar la cabeza.` : '.'}`;
-  return `<div class="portada">${guia(L.length > 1 && lid.id == yoId ? 7 : 0, 'Ranking familiar', txt)}</div><div class="dos"><section class="carta"><div class="tabs">${Object.entries(R).map(([k, r]) => `<button data-tab="${k}" aria-pressed="${k == tab}">${r[0]}</button>`).join('')}</div>
+  return `<div class="portada">${guia(L.length > 1 && lid.id == yoId ? 7 : 0, 'Ranking familiar', txt)}</div><div class="dos"><section class="carta"><div class="tabs tres">${Object.entries(R).map(([k, r]) => `<button data-tab="${k}" aria-pressed="${k == tab}">${r[0]}</button>`).join('')}</div>
   ${tab == 'mes' && viva ? `<div class="fila enjuego">${premio(nTemp(T), 1)}<div><h3>En juego</h3><p class="nota">El trofeo de la temporada ${nTemp(T)}. No habrá otro igual.</p></div></div>` : ''}${tab == 'mes' ? `<p class="nota">${viva ? `${diaTemp()}.${qd ? ` ${qd == 1 ? 'Queda 1 día' : `Quedan ${qd} días`} para coronar a quien gane.` : ''}`.replace('!.', '!') : T && T == enCierre() ? `La temporada ${nTemp(T)} se cierra en ${falta()}. Hasta entonces se puede recuperar el último día.` : T ? `La temporada ${nTemp(T)} acabó el ${LARGA(finDe(T))}. Podéis empezar otra desde Hoy.` : 'La temporada aún no ha empezado. Se inicia desde Hoy, cuando estéis todos.'}</p>` : ''}${podio}${podio && L.length < 4 ? '' : `<ol class="lista">${L.map((_, i) => podio && i < 3 ? '' : filaR(L, i)).join('') || '<li class="nota">Sin partidas todavía</li>'}</ol>`}</section>
   <div class="pila">${G.length ? `<section class="carta oro">${G.map(x => `<div class="fila">${premio(nTemp(u), 1)}<div style="flex:1"><h3>${esc(x.n)}</h3><p>${G.length > 1 ? 'Empató en cabeza de' : 'Ganó'} la temporada ${nTemp(u)} con ${x.p} puntos.</p></div></div>`).join('')}<button class="b sec" data-repaso="${yoId}">Ver el repaso</button></section>` : ''}
   <section class="carta"><div><h2>Sala de coronas</h2><p class="nota">Una por cada día ganado.</p></div><ul class="lista">${todos().map(t => ({ ...t, k: (coronas(todos())[t.id] || []).length })).sort((a, b) => b.k - a.k).map(t => `<li class="${t.id == yoId ? 'yo' : ''}">${quien(t)}<span class="p">${t.k}</span></li>`).join('')}</ul></section></div></div>`;
@@ -427,7 +434,7 @@ ${duda('d9', '¿Qué es un Maligochi?', `Del día ${MALDIA} al ${DIAS}, los tres
 ${duda('d10', '¿Qué se gana al final?', 'Quien gana la temporada recibe un trofeo que no se repite nunca. El segundo y el tercero, una medalla. Se guardan en la vitrina de cada perfil.')}
 ${duda('d2', '¿A qué hora cambia el reto?', `Cada día a las ${CAMBIO}:00. Si juegas de madrugada, cuenta para el día anterior.`)}
 ${duda('d3', '¿Y si se me pasa un día?', `Puedes jugarlo al día siguiente, hasta las ${CAMBIO}:00. Más atrás ya no.`)}
-${duda('d4', '¿Puedo repetir o salir a mitad?', 'Hay un solo intento por reto. Si cierras el juego con una pregunta abierta, el reloj sigue corriendo.')}
+${duda('d4', '¿Puedo repetir o salir a mitad?', 'Hay un solo intento por reto. Puedes ver las categorías y volver a los menús, pero al abrir la primera pregunta hay que terminarlo. Si cierras el juego con una pregunta abierta, el reloj sigue corriendo.')}
 ${duda('d5', '¿Cuándo se dan las coronas?', 'Cuando habéis jugado todos o al acabar el plazo para recuperar el día. Tienen que haber jugado al menos dos personas.')}
 ${duda('d6', '¿Cómo empieza la temporada?', `Cuando estéis todos dentro, cualquiera pulsa «Iniciar temporada». Dura ${DIAS} días. Al acabar, cada persona recibe su repaso y podéis empezar otra.`)}
 ${duda('d7', '¿Cómo cambio mi animal?', 'Pulsa tu animal, arriba a la derecha, y después «Cambiar mi look». Cada animal es de una sola persona.')}
@@ -439,11 +446,11 @@ const reglasBase = V.reglas; V.reglas = () => reglasBase() + `<section class="ca
 /* ---- pintar y navegar ---- */
 const pinta = sube => {
   ambiente(vista == 'juego' ? 'juego' : 'casa'); // Mientras se responde, solo la melodía suave.
-  const cas = CONSULTA.includes(vista);
+  const cas = CONSULTA.includes(vista), libre = cas || ((vista == 'juego' || vista == 'giro') && !iniciado());
   const abiertos = sube ? [] : [...document.querySelectorAll('details[open]')].map(d => d.id);
   vez = 0; app.classList.toggle('entra', !!sube); app.innerHTML = V[vista]();
   abiertos.forEach(id => { const d = document.getElementById(id); if (d) d.open = true });
-  $('#marco').classList.toggle('jugando', !cas);
+  $('#marco').classList.toggle('jugando', !libre);
   document.querySelectorAll('nav button').forEach(b => b.dataset.v == vista ? b.setAttribute('aria-current', 'page') : b.removeAttribute('aria-current'));
   $('#ver').textContent = 'v' + VERSION; $('#ver').disabled = !cas; $('#ver').setAttribute('aria-label', `Versión ${VERSION}. Ver novedades`);
   $('#yo').hidden = !cas; $('#yo').innerHTML = cas ? ava(yo()) : '';
@@ -452,8 +459,6 @@ const pinta = sube => {
   if (sube) scrollTo(0, 0);
   api?.ritmo?.(vista == 'chat' ? 8000 : 45000);
   if (vista == 'chat') { alFinal(); leido() } globito();
-  // La máquina gira sola la primera vez que cada persona abre el reto del día.
-  if (vista == 'hoy' && !presentando && !girando && $('[data-gira]')) girar(() => { S.giro = claveGiro(); guarda(); pinta(); $('.sabi')?.classList.add('bote') });
 };
 /* Cada pantalla deja una marca en el historial, así el botón de volver del móvil se mueve por dentro del juego. */
 const DENTRO = [...CONSULTA, 'juego', 'giro', 'perfil'];
@@ -468,8 +473,8 @@ const mirarse = () => { ficha = { ...yo() }; parte = 's'; fallo = '' };
 addEventListener('popstate', e => {
   if (!api || !yoId || !yo() || !DENTRO.includes(vista)) return;
   const s = e.state;
-  // Con una pregunta abierta o la máquina en marcha no se sale: el reloj sigue corriendo.
-  if ((vista == 'juego' && P()?.dl) || (vista == 'giro' && girando)) return history.pushState({ s: 1, v: vista, arg: null }, '', '#' + vista);
+  // Una vez abierta la primera pregunta, el reto se termina.
+  if (vista == 'juego' && iniciado()) { dice('Termina el reto para salir'); return history.pushState({ s: 1, v: vista, arg: null }, '', '#' + vista) }
   if (!s?.s) { history.pushState({ s: 1, v: 'hoy', arg: null }, '', '#hoy'); if (vista == 'hoy') return dice('Ya estás en el inicio'); para(); vista = 'hoy'; return pinta(1) }
   para(); let v = s.v, arg = s.arg;
   if (v == 'juego' || v == 'giro') { if (enCurso()) { history.replaceState({ s: 1, v: 'hoy', arg: null }, '', '#hoy'); return sigue() } v = 'hoy' }
@@ -488,6 +493,7 @@ const di = t => { fallo = t; const m = $('#mal'); if (m) m.textContent = t };
 document.addEventListener('click', async e => {
   const lechu = e.target.closest('.sabi');
   if (lechu && !lechu.classList.contains('toca')) { lechu.classList.add('toca', 'bote'); son.sabi(); setTimeout(() => lechu.classList.remove('toca', 'bote'), 1900) }
+  if (e.target.closest('[data-gira]')) { son.plof(); return lanza() }
   const b = e.target.closest('button'); if (!b) return; const d = b.dataset;
   if (b.id == 'ver') { son.plof(); ir('reglas'); const n = $('#novedades'); n.open = true; return n.scrollIntoView({ block: 'center' }) }
   if (!d.op && !('abrir' in d) && b.id != 'son') son.plof();
@@ -500,7 +506,8 @@ document.addEventListener('click', async e => {
   if (d.periodo) { periodo = d.periodo; return pinta() }
   if (d.dia) return d.dia == dia ? ir('hoy') : ir('dia', d.dia, vista == 'dia');
   if ('sigue' in d) return sigue();
-  if ('regira' in d) { S.giro = ''; return pinta(1) }
+  if ('regira' in d) { S.giro = ''; pinta(1); return lanza() }
+  if ('lanza' in d) return lanza();
   if ('emos' in d) { emos = !emos; $('.emos').hidden = !emos; alFinal(); return b.setAttribute('aria-expanded', emos) }
   if (d.emo) { const m = $('#msg'), i = m.selectionStart ?? m.value.length; if (m.value.length + d.emo.length <= 200) { m.value = m.value.slice(0, i) + d.emo + m.value.slice(m.selectionEnd ?? i); m.selectionStart = m.selectionEnd = i + d.emo.length } borrador = m.value; return }
   if (d.calla) { b.disabled = true; try { await api.callar(yoId, +d.calla) } catch { di('No he podido borrarlo. Inténtalo otra vez.') } return }
@@ -526,7 +533,7 @@ document.addEventListener('click', async e => {
   if ('inicia' in d) { b.disabled = true; b.textContent = 'Empezando…'; const h = dia; try { await api.iniciar(h, l => !enMarcha(l, h)); seguro = false; son.fin(); refresca() } catch (x) { b.disabled = false; b.textContent = 'Sí, empezar'; di(MAL[x?.code] || 'No he podido empezar la temporada. Inténtalo otra vez.') } return }
   if ('ayer' in d) return jugarAyer(b);
   if ('jugar' in d) return empezar();
-  if ('empieza' in d) { P().giro = false; guarda(); return ir('juego', null, 1) }
+  if ('empieza' in d) return ir('juego', null, 1);
   if ('abrir' in d) return abrir(); if (d.op) return responde(+d.op); if ('sig' in d) return siguiente();
   if ('copia' in d) { const t = $('#msj').value; try { await navigator.clipboard.writeText(t); aviso = '¡Copiado! Pégalo en el grupo' } catch { aviso = 'Cópialo de aquí abajo' } pinta(); if (!$('#msj').hidden) $('#msj').select() }
 });
@@ -579,7 +586,7 @@ navigator.serviceWorker?.addEventListener('message', e => {
   await Promise.race([toque(), rato(700)]); l.className = 'abre';
   intenta(); await rato(120); son.marca();
   await Promise.race([rato(380).then(toque), rato(2900)]); l.className = 'sale';
-  presentando = false; if (vista == 'hoy' || vista == 'espera') pinta(1); await rato(520); l.remove();
+  if (vista == 'hoy' || vista == 'espera') pinta(1); await rato(520); l.remove();
 })();
 pinta();
 try { api = await conectar(); api.alCambiar(alUsuario) } catch (x) { fallo = MAL.red; vista = x?.code == 'sinllave' ? 'sinconf' : 'nored'; pinta() }
