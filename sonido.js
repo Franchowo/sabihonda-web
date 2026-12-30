@@ -95,9 +95,25 @@ export const nota = (m, t = 0, v = .16, dur = .7) => { if (!ajustes.mudo && ajus
 const frase = (l, s, v, d) => l.forEach((m, i) => nota(m, i * s, v, d));
 // Una gota: el tono sube un poco y desaparece.
 const gota = (f, v, dur = .09, sube = 1.5) => { if (ajustes.mudo || !ajustes.efectos || ac?.state != 'running') return; const a = ac.currentTime, g = ac.createGain(), o = onda(ac, 'sine', f, a, a + dur + .03); o.frequency.exponentialRampToValueAtTime(f * sube, a + dur); g.gain.setValueAtTime(0, a); g.gain.linearRampToValueAtTime(v, a + .008); g.gain.exponentialRampToValueAtTime(.0004, a + dur); o.connect(g).connect(mezcla.fx) };
+const listo = () => !ajustes.mudo && ajustes.efectos && ac?.state == 'running';
+const chasco = (f, g, t, dur, v) => {
+  if (!listo()) return; const a = ac.currentTime + t, n = ac.createGain(), q = ac.createBiquadFilter(); q.type = 'lowpass'; q.frequency.setValueAtTime(1100, a); q.frequency.exponentialRampToValueAtTime(380, a + dur);
+  n.gain.setValueAtTime(0, a); n.gain.linearRampToValueAtTime(v, a + .03); n.gain.setValueAtTime(v, a + dur * .6); n.gain.linearRampToValueAtTime(0, a + dur);
+  for (const d of [-6, 6]) { const o = onda(ac, 'sawtooth', f, a, a + dur + .03, d); o.frequency.exponentialRampToValueAtTime(g, a + dur); o.connect(q) } q.connect(n).connect(mezcla.fx);
+};
+// Un bloque de plastilina que cae: cuerpo grave y un chasquido para que se oiga también en el altavoz del móvil.
+const golpe = (t, tono) => {
+  if (!listo()) return; const a = ac.currentTime + t + .02;
+  for (const [f, g, v, d] of [[170, 52, .55, .24], [420, 120, .22, .09]]) { const o = onda(ac, 'sine', f * tono, a, a + d + .03), n = ac.createGain(); o.frequency.exponentialRampToValueAtTime(g * tono, a + d * .7); n.gain.setValueAtTime(0, a); n.gain.linearRampToValueAtTime(v, a + .004); n.gain.exponentialRampToValueAtTime(.0005, a + d); o.connect(n).connect(mezcla.fx) }
+};
 export const son = {
   ok: () => frase([72, 77, 81], .085, .17, 1),
-  no: () => frase([64, 60], .17, .14, .9),
+  // Acierto: campanillas que suben y se quedan brillando.
+  bien: () => { frase([77, 81, 84], .07, .17, .5); [84, 89, 93].forEach(m => nota(m, .23, .13, 1.8)); nota(96, .36, .07, 1.4) },
+  // Fallo: dos notas graves que se desinflan.
+  mal: () => { chasco(233, 208, 0, .24, .1); chasco(196, 123, .27, .62, .12) },
+  // PUM, PUM, PUM: un golpe por cada opción que cae.
+  pum: cada => { for (let i = 0; i < 3; i++) golpe(i * cada, 1 + i * .12) },
   tic: () => gota(520, .035, .045, 1.15),
   plof: () => gota(300, .09),
   abre: () => frase([69, 76], .1, .11, .8),

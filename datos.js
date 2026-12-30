@@ -86,7 +86,12 @@ export const conectar = async () => {
     // Chat del día: al cambiar de día se empieza en blanco.
     // t = último mensaje que hizo sonar el aviso, y k = cuántos van hoy. GitHub avisa de ese mensaje y, juntos, de los de los 45 s siguientes.
     // Los demás llevan [skip ci] y no gastan minutos. A partir de 25 avisos en un día, suena como mucho cada 10 minutos.
-    decir: (d, u, txt) => reintenta('chat.json', t => t.C, x => { const sigue = x?.dia >= d && Array.isArray(x.m), m = sigue ? x.m : [], ya = Date.now(), t = sigue && x.t || 0, k = sigue && x.k || 0, s = ya < t || ya - t >= (k < 25 ? 45000 : 600000); suena = s; return { dia: x?.dia > d ? x.dia : d, t: s ? ya : t, k: k + s, m: [...m, [u, ya, txt]].slice(-150) } }, () => suena ? 'Chat' : 'Chat [skip ci]'),
+    decir: (d, u, txt) => reintenta('chat.json', t => t.C, x => { const sigue = x?.dia >= d && Array.isArray(x.m), m = sigue ? x.m : [], ya = Date.now(), t = sigue && x.t || 0, k = sigue && x.k || 0, s = ya < t || ya - t >= (k < 25 ? 45000 : 600000); suena = s; return { dia: x?.dia > d ? x.dia : d, t: s ? ya : t, k: k + s, ...(sigue && x.r && { r: x.r }), m: [...m, [u, ya, txt]].slice(-150) } }, () => suena ? 'Chat' : 'Chat [skip ci]'),
+    // Reacciones: r = { mensaje: { persona: emoji } }. No avisan ni gastan minutos.
+    reacciona: (de, cuando, k, u, e) => reintenta('chat.json', t => t.C, x => {
+      if (de == u || !x?.m?.some(m => m[0] == de && m[1] == cuando) || (x.r?.[k]?.[u] || '') == e) return null;
+      const { [k]: q = {}, ...r } = x.r || {}, { [u]: _, ...o } = q; if (e) o[u] = e; if (Object.keys(o).length) r[k] = o; return { ...x, r };
+    }, 'Chat [skip ci]'),
     callar: (u, cuando) => reintenta('chat.json', t => t.C, x => x?.m?.some(m => m[0] == u && m[1] == cuando) ? { ...x, m: x.m.filter(m => m[0] != u || m[1] != cuando) } : null, 'Chat [skip ci]'),
     mira: () => mira(),
     ritmo: ms => { if (ms != cada) { cada = ms; toca = Date.now() + ms; if (ms < 45000) mira() } },
