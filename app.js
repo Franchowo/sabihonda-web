@@ -2,7 +2,7 @@
 import { conectar, DEMO } from './datos.js?v=7';
 import { tarjeta, instalar, activar, apagar, repasa, alCambiarMovil, limpiaChat } from './movil.js?v=5';
 import { nota, son, ambiente, ajusta, intenta } from './sonido.js?v=7';
-import { VERSION, CAMBIOS } from './version.js?v=1.3';
+import { VERSION, CAMBIOS } from './version.js?v=1.3.1';
 import { clave, jornada as hoy, proxima, CAMBIO } from './jornada.js?v=1';
 const SEG = 10, NCAT = 5, CATS = { historia: 'Historia', geografia: 'Geografía', ciencia: 'Ciencia', naturaleza: 'Naturaleza', cine: 'Cine y series', musica: 'Música', arte: 'Arte', literatura: 'Literatura', deportes: 'Deportes', cocina: 'Cocina', lengua: 'Lengua', inventos: 'Inventos', matematicas: 'Matemáticas', noticias: 'Noticias', cultura: 'Cultura' };
 const CK = Object.keys(CATS), $ = s => document.querySelector(s), app = $('#app');
@@ -166,7 +166,8 @@ const nDiaTemp = () => nDia(dia) - nDia(temporada().inicio) + 1;
 const diaTemp = () => { const t = temporada(), n = nDia(dia) - nDia(t.inicio) + 1; return `Temporada ${nTemp(t)}, día ${n} de ${DIAS}` + (n == DIAS ? '. ¡Hoy se decide!' : '') };
 const az2 = a => a[nDia(dia) % a.length];
 
-let vista = 'espera', dato = null, periodo = 'mes', girando = false, tab = 'mes', ficha = null, parte = 'a', modo = 'nueva', aviso = '', reloj = null, relojes = [];
+let vista = 'espera', dato = null, periodo = 'mes', girando = false, tab = 'mes', ficha = null, parte = 'a', modo = 'nueva', reloj = null, relojes = [];
+const sinGuardar = () => guardado === false && !pts[yoId]?.[dia] ? '<p class="mal">No he podido guardar tu puntuación. <button class="enlace" data-reguarda>Reintentar</button></p>' : '';
 const V = {}, CASA = ['hoy', 'ranking', 'chat', 'reglas'], CONSULTA = [...CASA, 'final', 'repaso', 'persona', 'dias', 'dia', 'cats'];
 const error = () => `<p class="mal" id="mal" role="alert">${esc(fallo)}</p>`;
 
@@ -212,7 +213,7 @@ V.hoy = () => {
   if (v) {
     const pos = i < 0 ? 1 : puesto(L, i), arriba = pos == 1 && L.length > 1, empate = L.filter(x => x.p == L[i]?.p).length > 1;
     g = guia(arriba ? 7 : 6, arriba ? (empate ? '¡Empate en cabeza!' : '¡Vas en cabeza!') : 'Reto hecho', `Vuelvo con cinco preguntas nuevas en <b class="falta">${falta()}</b>.`);
-    c = `<div class="total">${ava(p, arriba ? 'salta' : '')}<b>${v[0]}</b>puntos hoy</div>${marcas(v)}${compartir()}`;
+    c = `<div class="total">${ava(p, arriba ? 'salta' : '')}<b>${v[0]}</b>puntos hoy</div>${marcas(v)}${sinGuardar()}`;
   } else if (alDia && !temporada()) {
     const F = Object.entries(pf).map(([id, x]) => ({ id, ...x })), ci = enCierre(), u = ci ? null : pasada(), G = u ? podioDe(u) : [], pocos = F.length < 2;
     g = ci ? guia(5, `La temporada ${nTemp(ci)} se cierra`, `Quien no jugó el último día aún puede recuperarlo. El repaso sale en <b class="falta">${falta()}</b> o en cuanto juguéis todos.`) : G.length ? guia(7, `¡${G.length > 1 ? 'Empate' : 'Corona'} para ${esc(nombres(G))}!`, `La temporada ${nTemp(u)} ha terminado con ${G[0].p} puntos en cabeza. ¿Vamos a por otra?`) : guia(1, `¡Hola, ${esc(p.n)}!`, pocos ? 'Esta es la sala de espera. Avisa a la familia para que vaya entrando.' : 'Esta es la sala de espera. Cuando estéis todos, dad la salida.');
@@ -230,8 +231,6 @@ V.hoy = () => {
   <div class="pila"><section class="carta"><h2>La familia hoy</h2>${familia(dia, 'Nadie ha jugado todavía. La primera plaza está libre.')}
   ${n ? `<div class="datos"><div><b>${racha(D)}</b>días de racha</div><div><b>${Math.max(...Object.values(D).map(x => x[0]))}</b>mejor día</div><div><b>${(coronas(todos())[yoId] || []).length}</b>coronas</div></div>` : ''}</section>${M.length ? `<section class="carta maldia"><div class="fila">${ico(14)}<div><h2>Maligochis de hoy</h2><p class="nota">Los ${M.length} últimos de la temporada juegan una pregunta de bonus: ${BONUS} puntos si aciertan.</p></div></div><div class="sala">${M.map(id => quien({ id, ...pf[id] }, '', 'alto')).join('')}</div></section>` : ''}</div></div>`;
 };
-const mensaje = () => { const v = miDia(dia); return `🦉 Sabihonda · ${aFecha(dia).toLocaleDateString('es', { day: 'numeric', month: 'long' })}\n${yo().n}: ${v[0]} puntos\n${items(v).map(x => x.b ? (x.ok ? '🎁' : '⬛') : x.ok ? '🟩' : '🟥').join('')}\n${DEMO ? '' : location.origin + location.pathname}` };
-const compartir = () => `${guardado === false && !pts[yoId]?.[dia] ? '<p class="mal">No he podido guardar tu puntuación. <button class="enlace" data-reguarda>Reintentar</button></p>' : ''}<button class="masa b" data-copia>${aviso || 'Picar a la familia'}</button><textarea id="msj" readonly aria-label="Mensaje para el grupo" ${aviso == 'Cópialo de aquí abajo' ? '' : 'hidden'}>${esc(mensaje())}</textarea>`;
 
 /* ---- la tragaperras ---- */
 V.giro = () => `<div class="juego"><div id="guia">${guia(5, 'El reto de ayer', 'Pulsa la máquina y descubre las cinco categorías.', 1)}</div><section class="carta">${maquina(P().qs)}<button class="masa b gr" data-lanza>¡Girar!</button><button class="enlace centro" data-atras>Volver</button></section></div>`;
@@ -334,7 +333,7 @@ V.final = () => {
   const p = P(), { tot, pleno } = p.fin, n = p.r.slice(0, NCAT).filter(x => x.ok).length, bn = p.r[NCAT], v = miDia(p.d), L = tabla(p.d, p.d), i = L.findIndex(x => x.id == yoId);
   const t = pleno ? ['¡Pleno!', 'Cinco de cinco. Me quito el sombrero.'] : n >= 3 ? ['¡Muy bien!', `${n} aciertos de 5. Eso es tener cabeza.`] : n ? ['Bien jugado', `${n} de 5. Mañana hay revancha.`] : ['Uy, qué día', 'Hoy no ha salido ninguna. Mañana hay cinco nuevas.'];
   return `<div class="portada">${guia(pleno ? 7 : n >= 3 ? 3 : n ? 1 : 4, t[0], t[1] + (L.length > 1 && i >= 0 ? ` ${p.d == dia ? 'Vas' : 'En el reto de ayer vas'} en el puesto <b>${puesto(L, i)}</b> de ${L.length}.` : ''), 1)}</div>
-  <div class="dos"><section class="carta final"><div class="total">${ava(yo(), n >= 3 ? 'salta' : '')}<b data-total>${tot}</b>puntos</div>${pleno ? '<p class="nota centro">Incluye 100 puntos extra por el pleno.</p>' : ''}${bn ? `<p class="nota centro">${bn.ok ? `Incluye ${BONUS} puntos de tu bonus de Maligochi.` : 'El bonus se te ha escapado esta vez.'}</p>` : ''}${p.d == dia ? compartir() : ''}<button class="b sec" data-v="ranking">Ver el ranking</button></section>
+  <div class="dos"><section class="carta final"><div class="total">${ava(yo(), n >= 3 ? 'salta' : '')}<b data-total>${tot}</b>puntos</div>${pleno ? '<p class="nota centro">Incluye 100 puntos extra por el pleno.</p>' : ''}${bn ? `<p class="nota centro">${bn.ok ? `Incluye ${BONUS} puntos de tu bonus de Maligochi.` : 'El bonus se te ha escapado esta vez.'}</p>` : ''}${p.d == dia ? sinGuardar() : ''}<button class="b sec" data-v="ranking">Ver el ranking</button></section>
   <div class="pila">${v ? resumen(p.d, v) + `<section class="carta"><h2>Así le ha ido a la familia</h2>${familia(p.d, '')}</section>` + etiquetas(p.d, v) : ''}</div></div>`;
 };
 V.ranking = () => {
@@ -512,7 +511,7 @@ const pinta = sube => {
 /* Cada pantalla deja una marca en el historial, así el botón de volver del móvil se mueve por dentro del juego. */
 const DENTRO = [...CONSULTA, 'juego', 'giro', 'perfil'];
 const ir = (v, arg = null, cambia) => {
-  para(); const antes = vista; vista = v; dato = arg; aviso = '';
+  para(); const antes = vista; vista = v; dato = arg;
   if (DENTRO.includes(v) && yo()) { const st = { s: 1, v, arg }, u = '#' + v, igual = history.state?.s && (cambia || !DENTRO.includes(antes) || (antes == v && history.state.arg == arg)); history[igual ? 'replaceState' : 'pushState'](st, '', u) }
   pinta(1);
   if (v == 'dia' && !retos[arg]) pideReto(arg).then(refresca, () => { });
@@ -530,7 +529,7 @@ addEventListener('popstate', e => {
   if ((v == 'final' && !P()?.fin) || (v == 'repaso' && !pasada()) || !DENTRO.includes(v)) v = 'hoy';
   if (v == 'perfil') mirarse(); if (v == 'repaso') deQuien = arg;
   if (v != s.v) history.replaceState({ s: 1, v, arg: null }, '', '#' + v);
-  vista = v; dato = arg; aviso = ''; pinta(1);
+  vista = v; dato = arg; pinta(1);
 });
 const dice = t => { const d = $('#dice'); d.textContent = t; d.classList.remove('va'); void d.offsetWidth; d.classList.add('va') };
 // Lo que llega de la red solo repinta las pantallas de consulta, nunca una partida ni un formulario.
@@ -589,7 +588,6 @@ document.addEventListener('click', async e => {
   if ('jugar' in d) return empezar();
   if ('empieza' in d) return ir('juego', null, 1);
   if ('abrir' in d) return abrir(); if (d.op) return responde(+d.op); if ('sig' in d) return siguiente();
-  if ('copia' in d) { const t = $('#msj').value; try { await navigator.clipboard.writeText(t); aviso = '¡Copiado! Pégalo en el grupo' } catch { aviso = 'Cópialo de aquí abajo' } pinta(); if (!$('#msj').hidden) $('#msj').select() }
 });
 const manda = async () => {
   const m = $('#msg'), x = m.value.replace(/\s+/g, ' ').trim(); if (!x) return; di('');
