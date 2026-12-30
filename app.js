@@ -2,7 +2,7 @@
 import { conectar, DEMO } from './datos.js?v=7';
 import { tarjeta, instalar, activar, apagar, repasa, alCambiarMovil, limpiaChat } from './movil.js?v=5';
 import { nota, son, ambiente, ajusta, intenta } from './sonido.js?v=7';
-import { VERSION, CAMBIOS } from './version.js?v=1.3.2';
+import { VERSION, CAMBIOS } from './version.js?v=1.3.3';
 import { clave, jornada as hoy, proxima, CAMBIO } from './jornada.js?v=1';
 const SEG = 10, NCAT = 5, CATS = { historia: 'Historia', geografia: 'Geografía', ciencia: 'Ciencia', naturaleza: 'Naturaleza', cine: 'Cine y series', musica: 'Música', arte: 'Arte', literatura: 'Literatura', deportes: 'Deportes', cocina: 'Cocina', lengua: 'Lengua', inventos: 'Inventos', matematicas: 'Matemáticas', noticias: 'Noticias', cultura: 'Cultura' };
 const CK = Object.keys(CATS), $ = s => document.querySelector(s), app = $('#app');
@@ -601,6 +601,8 @@ const manda = async () => {
   if (mal && $('#msg')) { $('#msg').value ||= x; borrador = $('#msg').value; di('No se ha enviado. Revisa la conexión e inténtalo otra vez.') }
 };
 document.addEventListener('input', e => { if (e.target.id == 'msg') borrador = e.target.value });
+// Sin seleccionar, copiar ni arrastrar, menos en los campos donde se escribe.
+for (const e of ['selectstart', 'contextmenu', 'copy', 'cut', 'dragstart']) document.addEventListener(e, x => { if (!x.target.closest?.('input')) x.preventDefault() });
 // Sin zoom: ni con dos dedos, ni con doble toque, ni con la rueda.
 for (const e of ['gesturestart', 'gesturechange', 'dblclick']) document.addEventListener(e, x => x.preventDefault(), { passive: false });
 document.addEventListener('touchmove', e => { if (e.touches.length > 1) e.preventDefault() }, { passive: false });
