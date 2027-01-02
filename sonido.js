@@ -125,7 +125,7 @@ export const son = {
 };
 
 /* ---- sintonía de FranchAI Games: grabada, la misma en todos los juegos ---- */
-const cinta = fetch('marca.mp3?v=1').then(r => r.ok ? r.arrayBuffer() : null).catch(() => null);
+const cinta = fetch('marca.mp3?v=2').then(r => r.ok ? r.arrayBuffer() : null).catch(() => null);
 let sintonia = null;
 export const preparaMarca = async () => { const b = await cinta; if (b && ac) try { sintonia = await ac.decodeAudioData(b) } catch { } };
 // Devuelve cómo apagarla.

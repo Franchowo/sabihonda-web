@@ -1,8 +1,8 @@
 // Sabihonda: reto diario familiar. Las cuentas y los puntos están en datos.js; todo vive en un repositorio privado de GitHub.
 import { conectar, DEMO } from './datos.js?v=7';
 import { tarjeta, instalar, activar, apagar, repasa, alCambiarMovil, limpiaChat } from './movil.js?v=5';
-import { nota, son, ambiente, ajusta, intenta, preparaMarca, suenaMarca, finMarca } from './sonido.js?v=8';
-import { VERSION, CAMBIOS } from './version.js?v=1.4';
+import { nota, son, ambiente, ajusta, intenta, preparaMarca, suenaMarca, finMarca } from './sonido.js?v=9';
+import { VERSION, CAMBIOS } from './version.js?v=1.4.1';
 import { clave, jornada as hoy, proxima, CAMBIO } from './jornada.js?v=1';
 const SEG = 10, NCAT = 5, CATS = { historia: 'Historia', geografia: 'Geografía', ciencia: 'Ciencia', naturaleza: 'Naturaleza', cine: 'Cine y series', musica: 'Música', arte: 'Arte', literatura: 'Literatura', deportes: 'Deportes', cocina: 'Cocina', lengua: 'Lengua', inventos: 'Inventos', matematicas: 'Matemáticas', noticias: 'Noticias', cultura: 'Cultura' };
 const CK = Object.keys(CATS), $ = s => document.querySelector(s), app = $('#app');
