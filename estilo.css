@@ -192,14 +192,14 @@ nav button{position:relative}#sinleer{position:absolute;top:2px;left:calc(50% + 
 #dice{position:fixed;left:50%;bottom:110px;transform:translateX(-50%);background:var(--ink);color:#fff;border-radius:99px;padding:10px 20px;font-weight:800;font-size:15px;white-space:nowrap;opacity:0;pointer-events:none;z-index:8}#dice.va{animation:dice 2s both}
 @keyframes dice{0%,100%{opacity:0}12%,80%{opacity:1}}
 
-/* presentación de FranchAI Games */
+/* presentación de FranchAI Games: la misma en todos los juegos. Los tiempos van con la música (marca.mp3) */
 #logo{position:fixed;inset:0;z-index:30;background:#ffc93c;color:#2a2140;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2vh;cursor:pointer;transition:transform .5s cubic-bezier(.7,0,.3,1);font-family:Grandstander,Nunito,sans-serif}
-#logo::before{content:"";position:absolute;inset:0;background:repeating-conic-gradient(from 0deg at 50% 44%,#ffd45f 0 9deg,#ffc93c 9deg 18deg)}
+#logo::before{content:"";position:absolute;inset:0;background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='320' height='240'%3E%3Cg fill='%23fff'%3E%3Cpath opacity='.26' d='M0 0L120 0L70 90z'/%3E%3Cpath opacity='.1' d='M120 0L210 70L70 90z'/%3E%3Cpath opacity='.2' d='M320 0L210 70L260 150L320 90z'/%3E%3Cpath opacity='.16' d='M70 90L150 170L0 150z'/%3E%3Cpath opacity='.28' d='M150 170L260 150L230 240L120 240z'/%3E%3C/g%3E%3Cg fill='%232a2140'%3E%3Cpath opacity='.05' d='M120 0L320 0L210 70z'/%3E%3Cpath opacity='.045' d='M210 70L260 150L150 170L70 90z'/%3E%3Cpath opacity='.06' d='M0 150L150 170L120 240L0 240z'/%3E%3Cpath opacity='.04' d='M260 150L320 90L320 240L230 240z'/%3E%3C/g%3E%3C/svg%3E") center/cover;opacity:.7}
 #logoM{position:relative;width:min(230px,34vh)}#logoM svg{display:block;width:100%;overflow:visible;filter:drop-shadow(0 7px 0 #0002)}
-#logo h2{position:relative;font:900 clamp(44px,9vw,86px)/.95 Grandstander,Nunito,sans-serif;text-align:center;letter-spacing:-.02em}#logo h2 b{color:#e8483f}#logo small{display:block;font-size:.4em;letter-spacing:.34em;margin:.3em 0 0 .34em;font-weight:700}
+#logo h2{position:relative;font:900 clamp(44px,9vw,86px)/.95 Grandstander,Nunito,sans-serif;text-align:center;letter-spacing:-.02em}#logo small{display:block;font-size:.4em;letter-spacing:.34em;margin:.3em 0 0 .34em;font-weight:700}
 #logo .m1{transform-origin:66px 18px}#logo .m2{transform-origin:40px 43px}#logo .m3{transform-origin:92px 121px}#logo .m4{transform-origin:176px 188px}
 #logo.cerrado .m1{transform:scaleY(.27)}#logo.cerrado .m2,#logo.cerrado .m3{transform:scaleX(0)}#logo.cerrado .m4{transform:scale(0)}#logo.cerrado h2{opacity:0}#logo.cerrado #logoM{animation:late1 .9s infinite alternate ease-in-out}
-#logo.abre .m1{animation:ab1 .3s cubic-bezier(.3,1.5,.5,1) both}#logo.abre .m2{animation:ab2 .3s .24s cubic-bezier(.3,1.5,.5,1) both}#logo.abre .m3{animation:ab2 .3s .5s cubic-bezier(.3,1.5,.5,1) both}#logo.abre .m4{animation:ab4 .6s .95s cubic-bezier(.3,1.7,.5,1) both}#logo.abre h2{animation:ab5 .5s .86s cubic-bezier(.3,1.4,.5,1) both}
+#logo.abre .m1{animation:ab1 .3s cubic-bezier(.3,1.5,.5,1) both}#logo.abre .m2{animation:ab2 .3s .28s cubic-bezier(.3,1.5,.5,1) both}#logo.abre .m3{animation:ab2 .3s .56s cubic-bezier(.3,1.5,.5,1) both}#logo.abre .m4{animation:ab4 .6s 2.2s cubic-bezier(.3,1.7,.5,1) both}#logo.abre h2{animation:ab5 .5s 1.08s cubic-bezier(.3,1.4,.5,1) both}
 #logo.sale{transform:translateY(-102%)}
 @keyframes late1{to{transform:translateY(-8px) rotate(-2deg)}}@keyframes ab1{from{transform:scaleY(.27)}}@keyframes ab2{from{transform:scaleX(0)}}@keyframes ab4{from{transform:scale(0) rotate(-180deg)}}@keyframes ab5{from{opacity:0;transform:translateY(26px)}}
 

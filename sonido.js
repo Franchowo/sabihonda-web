@@ -63,7 +63,8 @@ export const toca = (c, sale, T, n, t) => {
 };
 
 /* ---- mezcla ---- */
-const suenaMusica = () => !ajustes.mudo && ajustes.musica && !document.hidden;
+let presenta = true; // Durante la presentación no suena la música del juego.
+const suenaMusica = () => !presenta && !ajustes.mudo && ajustes.musica && !document.hidden;
 // Se programa un compás por delante para que el ritmo no dependa de lo ocupado que esté el móvil.
 const avanza = () => {
   if (!ac || ac.state != 'running' || !tema || !suenaMusica()) return;
@@ -120,11 +121,17 @@ export const son = {
   sabi: () => { gota(620, .07, .11, 1.35); setTimeout(() => gota(760, .06, .13, .8), 130) },
   fin: () => frase([65, 69, 72, 77], .13, .16, 1.4),
   mensaje: () => frase([76, 81], .08, .09, .7),
-  // Sintonía de FranchAI Games: tres pliegues de papel y un arpegio.
-  marca: () => {
-    if (ajustes.mudo || !ajustes.efectos || ac?.state != 'running') return; const a = ac.currentTime, b = ac.createBuffer(1, ac.sampleRate * .3, ac.sampleRate), d = b.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
-    [0, .24, .5].forEach((t, i) => { const s = ac.createBufferSource(), f = ac.createBiquadFilter(), g = ac.createGain(); s.buffer = b; f.type = 'bandpass'; f.frequency.value = 1200 + i * 600; f.Q.value = 1.2; g.gain.setValueAtTime(.22, a + t); g.gain.exponentialRampToValueAtTime(.0008, a + t + .13); s.connect(f).connect(g).connect(mezcla.fx); s.start(a + t); s.stop(a + t + .15) });
-    [[60, .86], [67, .86], [76, .86], [79, 1.02], [84, 1.18], [91, 1.36]].forEach(([m, t]) => nota(m, t, .13, 1.7));
-  },
   corona: () => { frase([65, 69, 72, 77, 81], .12, .16, 1.6); [77, 81, 84].forEach(m => nota(m, .68, .11, 2.4)) },
 };
+
+/* ---- sintonía de FranchAI Games: grabada, la misma en todos los juegos ---- */
+const cinta = fetch('marca.mp3?v=1').then(r => r.ok ? r.arrayBuffer() : null).catch(() => null);
+let sintonia = null;
+export const preparaMarca = async () => { const b = await cinta; if (b && ac) try { sintonia = await ac.decodeAudioData(b) } catch { } };
+// Devuelve cómo apagarla.
+export const suenaMarca = () => {
+  if (!sintonia || !listo()) return () => { };
+  const s = ac.createBufferSource(), g = ac.createGain(); s.buffer = sintonia; s.connect(g).connect(mesa.sale); s.start();
+  return () => { const a = ac.currentTime; g.gain.setTargetAtTime(0, a, .18); s.stop(a + 1.2) };
+};
+export const finMarca = () => { presenta = false; cambia() };

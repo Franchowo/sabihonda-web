@@ -1,8 +1,8 @@
 // Sabihonda: reto diario familiar. Las cuentas y los puntos están en datos.js; todo vive en un repositorio privado de GitHub.
 import { conectar, DEMO } from './datos.js?v=7';
 import { tarjeta, instalar, activar, apagar, repasa, alCambiarMovil, limpiaChat } from './movil.js?v=5';
-import { nota, son, ambiente, ajusta, intenta } from './sonido.js?v=7';
-import { VERSION, CAMBIOS } from './version.js?v=1.3.3';
+import { nota, son, ambiente, ajusta, intenta, preparaMarca, suenaMarca, finMarca } from './sonido.js?v=8';
+import { VERSION, CAMBIOS } from './version.js?v=1.4';
 import { clave, jornada as hoy, proxima, CAMBIO } from './jornada.js?v=1';
 const SEG = 10, NCAT = 5, CATS = { historia: 'Historia', geografia: 'Geografía', ciencia: 'Ciencia', naturaleza: 'Naturaleza', cine: 'Cine y series', musica: 'Música', arte: 'Arte', literatura: 'Literatura', deportes: 'Deportes', cocina: 'Cocina', lengua: 'Lengua', inventos: 'Inventos', matematicas: 'Matemáticas', noticias: 'Noticias', cultura: 'Cultura' };
 const CK = Object.keys(CATS), $ = s => document.querySelector(s), app = $('#app');
@@ -640,9 +640,12 @@ navigator.serviceWorker?.addEventListener('message', e => {
 /* ---- presentación de FranchAI Games, mientras se cargan los datos ---- */
 (async () => {
   const l = $('#logo'), rato = ms => new Promise(r => setTimeout(r, ms)), toque = () => new Promise(r => addEventListener('pointerdown', r, { once: true }));
-  await Promise.race([toque(), rato(700)]); l.className = 'abre';
-  intenta(); await rato(120); son.marca();
-  await Promise.race([rato(380).then(toque), rato(2900)]); l.className = 'sale';
+  const tocado = await Promise.race([toque(), rato(700)]);
+  // Con un toque, el móvil tarda un instante en dejar sonar.
+  for (let i = 0; i < (tocado ? 20 : 6) && intenta() != 'running'; i++) await rato(20);
+  await Promise.race([preparaMarca(), rato(900)]);
+  l.className = 'abre'; const calla = suenaMarca();
+  await Promise.race([rato(500).then(toque), rato(4200)]); calla(); finMarca(); l.className = 'sale';
   if (vista == 'hoy' || vista == 'espera') pinta(1); await rato(520); l.remove();
 })();
 pinta();

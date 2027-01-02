@@ -1,6 +1,7 @@
 // Control de versiones. Con cada actualización: subir VERSION y añadir arriba lo nuevo.
-export const VERSION = '1.3.3';
+export const VERSION = '1.4';
 export const CAMBIOS = [
+  ['1.4', '2 de enero de 2027', ['Presentación de FranchAI Games con música nueva, grabada con instrumentos de verdad.']],
   ['1.3.3', '30 de diciembre de 2026', ['El texto del juego ya no se puede seleccionar ni copiar.']],
   ['1.3.2', '30 de diciembre de 2026', ['La corona del día se entrega en cuanto habéis jugado todos.']],
   ['1.3.1', '30 de diciembre de 2026', ['Respuestas más separadas, para no pulsar la que no es.', 'Avisos de puntos más cortos: solo quien acaba de jugar.']],
